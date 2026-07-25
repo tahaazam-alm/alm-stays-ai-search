@@ -1,0 +1,988 @@
+:root {
+  /* Colors below are sampled directly from the original deployed build (computed
+     styles + Tailwind arbitrary-value classes) — keep these exact if resyncing. */
+  --teal-500: #12b0bd;
+  --teal-600: #0aabb8;
+  --teal-700: #0a7cb8;
+  --green-600: #22a45d;
+  --bg: #ffffff;
+  --bg-subtle: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f1f3f5;
+  --text: #1c1c1c;
+  --text-muted: #9aa3af;
+  --text-faint: #9aa3af;
+  --text-muted-2: #5a6272;
+  --border: #eaecef;
+  --accent: var(--teal-600);
+  --accent-contrast: #ffffff;
+  --danger: #e0524c;
+  --ai-banner-from: #eaf6f8;
+  --ai-banner-to: #f0f7fb;
+  --ai-banner-border: #cdeaee;
+  --ai-banner-title: #0a5a78;
+  --ai-banner-sub: #4a8aa0;
+  --active-tint: #eef8fa;
+  --shadow: 0 1px 3px rgba(16, 24, 32, 0.06), 0 1px 2px rgba(16, 24, 32, 0.08);
+  --shadow-lg: 0 8px 24px rgba(16, 24, 32, 0.12);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --font-en: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-ar: "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+  --bg: #10181b;
+  --bg-subtle: #0c1315;
+  --surface: #172226;
+  --surface-2: #1e2b30;
+  --text: #eef2f3;
+  --text-muted: #9fb0b6;
+  --text-faint: #6d7d83;
+  --border: #263338;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.5);
+  /* The AI banner was left on its light-mode palette, so it rendered as a pale
+     box with near-black text on the dark detail page. */
+  --ai-banner-from: #13323a;
+  --ai-banner-to: #16262f;
+  --ai-banner-border: #22505c;
+  --ai-banner-title: #8fe1ec;
+  --ai-banner-sub: #7ba9b6;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg-subtle);
+  -webkit-tap-highlight-color: transparent;
+}
+/* Lock the underlying page while the chat modal is open, so scroll/touch
+   gestures on the overlay can never bleed through to the page behind it. */
+body.chat-open {
+  overflow: hidden;
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+body {
+  font-family: var(--font-en);
+  color: var(--text);
+}
+body[dir="rtl"] { font-family: var(--font-ar); }
+button { font-family: inherit; }
+img { -webkit-user-drag: none; user-select: none; }
+
+#app { height: 100%; }
+
+.phone {
+  max-width: 600px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--bg);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ---------- generic bits ---------- */
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon-btn:active { transform: scale(0.94); }
+.icon-btn svg { width: 18px; height: 18px; }
+.pill-btn {
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pill-btn svg { width: 15px; height: 15px; }
+.pill-btn.active { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border: none;
+  border-radius: 999px;
+  padding: 14px 24px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-primary:active { opacity: 0.85; }
+.btn-primary:disabled { opacity: 0.5; cursor: default; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.currency { display: inline-flex; align-items: center; gap: 3px; }
+.currency .sar { display: inline-flex; align-items: center; opacity: 0.85; }
+.currency .sar-icon { width: 0.7em; height: 0.78em; display: block; }
+
+/* ---------- splash ---------- */
+.splash {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64px 24px 40px;
+  text-align: center;
+}
+.splash-logo {
+  width: 100px; height: 100px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, var(--teal-500), var(--teal-700));
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 40px rgba(74, 155, 168, 0.45);
+  margin-bottom: 20px;
+}
+.splash-logo svg { width: 48px; height: 48px; color: #fff; }
+.splash h1 { font-size: 30px; margin: 0 0 10px; letter-spacing: -0.02em; }
+.splash .tagline { color: var(--text-muted); margin: 2px 0; font-size: 15px; }
+.splash-section { width: 100%; max-width: 420px; margin-top: 40px; }
+.splash-section-label {
+  font-size: 13px; color: var(--text-faint); margin-bottom: 12px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.seg-toggle {
+  display: flex; border: 1px solid var(--border); border-radius: 999px;
+  padding: 4px; background: var(--surface-2); gap: 4px;
+}
+.seg-toggle button {
+  flex: 1; border: none; background: transparent; border-radius: 999px;
+  padding: 12px 10px; font-weight: 700; font-size: 15px; color: var(--text-muted);
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.seg-toggle button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.lang-row {
+  display: flex; align-items: center; justify-content: space-between;
+  border: 2px solid var(--border); border-radius: var(--radius-lg);
+  padding: 16px 20px; margin-top: 14px; cursor: pointer; background: var(--surface);
+  text-align: start; transition: border-color 0.15s, background-color 0.15s;
+}
+.lang-row:active, .lang-row:hover { border-color: var(--accent); background: var(--active-tint); }
+.lang-row .flag { font-size: 26px; margin-inline-end: 14px; }
+.lang-row .lang-main { flex: 1; }
+.lang-row .lang-name { font-weight: 700; font-size: 16px; }
+.lang-row .lang-sub { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+.radio {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* ---------- top bars ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px; gap: 12px; position: sticky; top: 0; background: var(--bg);
+  z-index: 5;
+}
+.topbar .title-block { text-align: center; flex: 1; }
+.topbar h2 { margin: 0; font-size: 17px; }
+.topbar .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ---------- filter bar ---------- */
+.filter-bar {
+  display: flex; gap: 10px; padding: 0 16px 16px; overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------- hotel list ---------- */
+.hotel-list { padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+.hotel-card {
+  border: 1px solid var(--border); border-radius: 16px;
+  overflow: hidden; cursor: pointer; background: var(--surface);
+}
+.hotel-card:active { transform: scale(0.99); }
+.hotel-card img { width: 100%; height: 220px; object-fit: cover; display: block; }
+.hotel-card-body { padding: 14px 16px 16px; }
+.hotel-card-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.hotel-card-name {
+  font-size: 17px; font-weight: 700; margin: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 100%;
+}
+.hotel-card-meta { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+.hotel-card-price { text-align: end; flex-shrink: 0; }
+.hotel-card-price .amount { font-size: 17px; font-weight: 700; }
+.hotel-card-price .per { font-size: 12px; color: var(--text-muted); }
+.hotel-card-rating { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 14px; }
+.hotel-card-rating svg { width: 15px; height: 15px; flex-shrink: 0; }
+.hotel-card-rating .score-star { color: var(--green-600); display: inline-flex; }
+.hotel-card-rating .score-star svg { width: 14px; height: 14px; }
+.score-badge { color: var(--green-600); font-weight: 700; font-size: 14px; }
+.score-word { font-weight: 500; font-size: 13px; }
+.score-count { color: var(--text-muted); font-size: 13px; }
+
+/* ---------- detail hero ---------- */
+.detail-hero { position: relative; }
+.detail-hero-main { width: 100%; height: 300px; object-fit: cover; display: block; cursor: pointer; }
+.detail-hero-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; height: 150px; overflow: hidden; }
+.detail-hero-thumbs img { width: 100%; height: 100%; min-width: 0; object-fit: cover; display: block; cursor: pointer; }
+.detail-hero-thumbs .thumb-wrap { position: relative; cursor: pointer; height: 100%; }
+.thumb-overlay {
+  position: absolute; inset: 0; background: rgba(10, 16, 18, 0.35);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 18px;
+}
+.hero-back-btn { position: absolute; top: 16px; inset-inline-start: 16px; z-index: 2; }
+/* Horizontal chevrons encode reading direction, so they must mirror in RTL:
+   "back" points right and a forward chip chevron points left in Arabic.
+   Vertical chevrons (accordion carets) are direction-neutral and must NOT
+   be flipped, hence the narrow selectors. */
+[dir="rtl"] [data-action="back"] svg,
+[dir="rtl"] .followup-chip svg,
+[dir="rtl"] .chat-revrail-cap svg,
+[dir="rtl"] .ai-banner .chev svg { transform: scaleX(-1); }
+.hero-actions { position: absolute; top: 16px; inset-inline-end: 16px; z-index: 2; display: flex; gap: 8px; }
+
+.detail-body { padding: 20px 16px 120px; }
+.detail-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.detail-title-row h1 { font-size: 24px; margin: 0; }
+.detail-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.detail-meta { color: var(--text-muted); font-size: 14px; margin-top: 6px; }
+
+/* ---------- animated gradient stroke (AI banner + chat FAB) ----------
+   A soft drop shadow to lift the element, plus a thin animated stroke: a
+   linear gradient sweeping along a MASKED ring just outside the box.
+   The mask is what keeps this a stroke and not a fill — mask-composite:exclude
+   knocks the middle out, so the gradient only ever paints the ring.
+   (A negative z-index would not work: negative-z children still paint above
+   their host's own background, which blanked out the banner.) */
+@keyframes ai-stroke-sweep {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.ai-glow { position: relative; box-shadow: 0 4px 16px rgba(10, 171, 184, 0.18); }
+.ai-glow::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    var(--teal-500) 42%,
+    #9ceaf3 50%,
+    var(--teal-500) 58%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: ai-stroke-sweep 3s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-glow::before { animation: none; }
+}
+
+.ai-banner {
+  display: flex; align-items: center; gap: 12px; margin-top: 20px;
+  background: linear-gradient(to right, var(--ai-banner-from), var(--ai-banner-to));
+  border: 1px solid var(--ai-banner-border);
+  border-radius: 16px; padding: 12px 16px; cursor: pointer;
+}
+.ai-banner .ai-icon {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--teal-600), var(--teal-700));
+  display: flex; align-items: center; justify-content: center; color: #fff;
+}
+.ai-banner .ai-icon svg { width: 20px; height: 20px; }
+.ai-banner .chev svg { width: 18px; height: 18px; display: block; }
+.ai-banner .ai-text { flex: 1; }
+.ai-banner .ai-title { font-weight: 700; color: var(--ai-banner-title); font-size: 14px; }
+.ai-banner .ai-sub { font-size: 12px; color: var(--ai-banner-sub); margin-top: 2px; }
+.ai-banner .chev { color: var(--accent); }
+
+.rating-row { display: flex; gap: 12px; margin-top: 20px; align-items: stretch; }
+.rating-summary-card {
+  background: var(--surface-2); border-radius: var(--radius-md); padding: 16px; flex: 1;
+  display: flex; flex-direction: column;
+}
+.rating-breakdown-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; flex: 1;
+}
+.rating-summary-card .big-score { font-size: 30px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.rating-summary-card .big-score svg { color: var(--green-600); width: 20px; height: 20px; }
+.rating-summary-card .based-on { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+.rating-summary-card .quote { font-weight: 700; font-size: 12px; margin-top: 12px; line-height: 1.4; }
+.rating-summary-card .see-all {
+  color: var(--accent); font-weight: 700; font-size: 13px; margin-top: 10px; cursor: pointer;
+  background: none; border: none; padding: 0; font-family: inherit; text-align: center;
+}
+.breakdown-item { margin-bottom: 12px; }
+.breakdown-item:last-child { margin-bottom: 0; }
+.breakdown-item .b-row { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 6px; }
+.breakdown-item .b-row .b-icon svg { width: 15px; height: 15px; color: var(--text-muted); display: block; }
+.breakdown-item .b-row .b-score { margin-inline-start: auto; font-weight: 700; }
+.bar-track { height: 6px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+
+.section-heading { font-size: 19px; font-weight: 800; margin: 28px 0 14px; }
+.review-scroll { display: flex; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; }
+.review-card {
+  flex: 0 0 auto; width: 78%; max-width: 300px; border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 14px; background: var(--surface);
+}
+.review-score {
+  display: flex; align-items: center; gap: 5px; color: var(--green-600); font-weight: 800; font-size: 14px;
+  margin-bottom: 10px;
+}
+.review-score svg { width: 15px; height: 15px; }
+.review-text {
+  font-size: 14px; line-height: 1.5; margin: 0 0 10px; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.review-author { font-size: 13px; color: var(--text-muted); }
+
+.location-address { color: var(--text-muted); font-size: 14px; margin-bottom: 12px; }
+
+/* ---------- real interactive maps (Leaflet + OpenStreetMap) ---------- */
+/* z-index:0 here (not just position:relative) is load-bearing: it establishes
+   a new stacking context so the expand button's z-index below is contained
+   within this component and can never bleed through an unrelated ancestor's
+   stacking context (e.g. the chat modal overlay sitting on top of a detail
+   page that's still rendered behind it). */
+.real-map-wrap { position: relative; z-index: 0; }
+.real-map {
+  height: 220px; width: 100%; border-radius: var(--radius-md); overflow: hidden;
+  position: relative; z-index: 0; background: var(--surface-2);
+}
+.real-map-sm { height: 200px; }
+.map-expand-btn {
+  position: absolute; top: 10px; inset-inline-end: 10px; z-index: 5; width: 34px; height: 34px;
+  background: var(--surface); box-shadow: var(--shadow);
+}
+.map-expand-btn svg { width: 15px; height: 15px; }
+
+/* Minimal CARTO Positron/Dark Matter basemap (light/dark theme respectively):
+   keep it quiet so custom pins/cards read as the focal layer, not the map
+   chrome underneath them. */
+.real-map .leaflet-control-attribution {
+  background: var(--surface); opacity: 0.85; font-size: 9px; color: var(--text-faint);
+}
+
+/* Dark theme: brighten + tint the (quite black) dark_all tiles toward the
+   app's navy palette instead of using them at full strength. */
+.map-theme-dark .leaflet-tile-pane {
+  filter: brightness(1.4) sepia(0.65) hue-rotate(175deg) saturate(2.2) contrast(0.95);
+}
+
+/* Teardrop pins built from a rotated square (classic CSS trick): the head is
+   a circle-cornered square rotated -45deg, the icon inside is counter-rotated
+   back to upright so it never reads sideways. */
+.map-pin-wrap { background: none; border: none; }
+.map-pin {
+  width: 100%; height: 100%; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 8px rgba(16,24,32,0.28); border: 2px solid var(--surface);
+}
+.map-pin-icon { transform: rotate(45deg); display: flex; }
+.map-pin-icon svg { width: 15px; height: 15px; }
+.map-pin-stay { background: var(--accent); color: #fff; }
+.map-pin-stay .map-pin-icon svg { width: 17px; height: 17px; }
+.map-pin-landmark { background: var(--surface); color: var(--accent); border-color: var(--accent); }
+
+/* Branded card overlay, positioned by JS (not Leaflet's L.Popup — see
+   openPinPopup/positionPinCard) so it can flip above/below the pin. */
+.pin-card {
+  position: absolute; z-index: 650; transform: translate(-50%, calc(-100% - 14px));
+  background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+  overflow: hidden; pointer-events: auto;
+}
+.pin-card-below { transform: translate(-50%, 14px); }
+.map-card { display: flex; align-items: center; gap: 10px; padding: 8px; min-width: 160px; }
+.map-card-plain { padding: 8px; min-width: 210px; align-items: flex-start; }
+.map-card-plain .map-card-title { white-space: nowrap; }
+.map-card-thumb { width: 44px; height: 44px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; }
+.map-card-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.map-card-title { font-size: 13px; font-weight: 700; color: var(--text); font-family: var(--font-en); line-height: 1.25; }
+.map-card-sub { font-size: 12px; color: var(--text-muted); font-family: var(--font-en); white-space: nowrap; }
+.map-card-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.map-card-icon {
+  width: 32px; height: 32px; border-radius: var(--radius-sm); flex-shrink: 0; background: rgba(10,171,184,0.12); color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+}
+.map-card-icon svg { width: 17px; height: 17px; }
+.map-card-plain .tag {
+  align-self: flex-start; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+  color: var(--accent); background: rgba(10,171,184,0.12); padding: 2px 7px; border-radius: 999px; margin-bottom: 2px;
+}
+
+.landmarks-heading { font-size: 15px; font-weight: 700; margin: 16px 0 12px; }
+.landmark-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+.landmark-cell { cursor: pointer; border-radius: var(--radius-sm); margin: -6px; padding: 6px; transition: background 0.15s ease; }
+.landmark-cell:active { background: var(--surface-2); }
+.lm-tag-row { display: flex; align-items: center; gap: 6px; color: var(--accent); margin-bottom: 6px; }
+.lm-tag-row svg { width: 15px; height: 15px; }
+.lm-tag { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+.lm-name-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lm-name-row .lm-name { font-weight: 600; font-size: 14px; }
+.lm-name-row .lm-dist { color: var(--text-muted); font-size: 13px; flex-shrink: 0; }
+
+.rooms-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin: 28px 0 0; }
+.rooms-tab {
+  background: none; border: none; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  color: var(--text-muted); padding: 0 0 10px; position: relative;
+}
+.rooms-tab.active { color: var(--accent); }
+.rooms-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); border-radius: 2px; }
+
+.rooms-toolbar { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.rooms-dates, .rooms-guests { display: flex; align-items: center; gap: 6px; }
+.rooms-dates { font-weight: 700; font-size: 14px; }
+.rooms-guests { color: var(--text-muted-2); font-size: 13px; }
+.rooms-dates svg, .rooms-guests svg { width: 15px; height: 15px; color: var(--text-muted-2); flex-shrink: 0; }
+.explore-dates-heading { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text); margin-top: 16px; }
+.explore-dates-heading svg { width: 15px; height: 15px; color: var(--accent); flex-shrink: 0; }
+.date-strip { display: flex; gap: 10px; padding: 14px 0 6px; }
+.date-chip {
+  flex: 1; min-width: 0; border: 2px solid var(--border); border-radius: var(--radius-lg);
+  padding: 12px; cursor: pointer; text-align: center; background: var(--surface);
+}
+.date-chip.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+/* Shared between the detail page's .date-chip and the chat's .chat-datecard
+   so both surfaces present cheaper/higher/selected dates identically. */
+.dc-toplabel { font-size: 11px; font-weight: 600; line-height: 1.3; min-height: 26px; display: flex; align-items: center; justify-content: center; }
+.dc-toplabel.higher { color: #e15241; }
+.dc-toplabel.selected { color: var(--accent); }
+.dc-toplabel.best { color: var(--green-600); }
+.date-chip .dc-price { font-weight: 800; font-size: 15px; margin-top: 4px; }
+.date-note { font-size: 11px; color: var(--text-muted); margin: 4px 0 4px; }
+
+.chip-row { display: flex; gap: 8px; overflow-x: auto; margin: 14px 0; }
+.filter-chip {
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  color: var(--text-muted); font-size: 13px; font-weight: 600; padding: 8px 14px; cursor: pointer;
+  white-space: nowrap;
+}
+.filter-chip.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
+
+.room-card { border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 16px; overflow: hidden; }
+.room-card-top { display: flex; gap: 12px; padding: 14px; }
+.room-card-top img { width: 92px; height: 92px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; }
+.room-card-top .rc-name { font-weight: 700; font-size: 15px; }
+.room-card-top .rc-view { color: var(--text-muted); font-size: 13px; }
+.room-card-top .rc-meta { color: var(--text-muted); font-size: 13px; margin-top: 6px; }
+.room-card-actions { display: flex; justify-content: space-between; align-items: center; padding: 0 14px 14px; }
+.room-card-actions button {
+  background: none; border: none; color: var(--accent); font-weight: 700; font-size: 13px;
+  cursor: pointer; padding: 0; font-family: inherit;
+}
+.room-options { border-top: 1px solid var(--border); }
+.rate-row { padding: 14px; border-top: 1px solid var(--border); }
+.rate-row:first-child { border-top: none; }
+.rate-row .rate-name { font-weight: 700; font-size: 14px; }
+.rate-row .rate-tags { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.6; }
+.rate-row .rate-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; }
+.rate-row .rate-price .amount { font-size: 17px; font-weight: 800; }
+.rate-row .rate-price .per { font-size: 12px; color: var(--text-muted); display: block; }
+.select-btn {
+  background: var(--accent); color: var(--accent-contrast); border: none; border-radius: 999px;
+  padding: 8px 18px; font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.select-btn.selected { background: var(--green-600); }
+
+.sticky-footer {
+  position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--border);
+  padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 -4px 16px rgba(0,0,0,0.06);
+}
+.sticky-footer .sf-label { font-size: 12px; color: var(--text-muted); }
+.sticky-footer .sf-price { font-size: 20px; font-weight: 800; }
+
+.fab-ai {
+  position: fixed; bottom: 24px; inset-inline-end: max(24px, calc((100vw - 600px) / 2 + 24px));
+  width: 56px; height: 56px; border-radius: 50%; border: none;
+  background: linear-gradient(160deg, var(--teal-500), var(--teal-700));
+  color: #fff; box-shadow: var(--shadow-lg); cursor: pointer; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+}
+.fab-ai svg { width: 26px; height: 26px; }
+/* The shared .ai-glow stroke inherits border-radius, which is already 50% here,
+   so the FAB only needs its own shadow blend (its base shadow is neutral). */
+.fab-ai.ai-glow { box-shadow: var(--shadow-lg), 0 4px 18px rgba(10, 171, 184, 0.35); }
+
+/* Tooltip shown once the AI banner scrolls out of view (see syncFabTooltip). */
+.fab-tip {
+  position: fixed; z-index: 21;
+  bottom: 38px; inset-inline-end: max(90px, calc((100vw - 600px) / 2 + 90px));
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 9px 14px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  box-shadow: var(--shadow-lg); pointer-events: none;
+  animation: fab-tip-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both, fab-tip-bob 2.6s ease-in-out 0.45s infinite;
+}
+/* Little arrow pointing at the FAB. */
+.fab-tip::after {
+  content: ""; position: absolute; top: 50%; inset-inline-end: -5px;
+  width: 10px; height: 10px; transform: translateY(-50%) rotate(45deg);
+  background: var(--surface);
+  border-top: 1px solid var(--border); border-inline-end: 1px solid var(--border);
+}
+[dir="rtl"] .fab-tip::after { transform: translateY(-50%) rotate(-135deg); }
+@keyframes fab-tip-in {
+  from { opacity: 0; transform: translateX(8px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+[dir="rtl"] .fab-tip { animation-name: fab-tip-in-rtl, fab-tip-bob-rtl; }
+@keyframes fab-tip-in-rtl {
+  from { opacity: 0; transform: translateX(-8px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+/* Bob toward the FAB, so the direction flips with the layout. `translate`
+   (not transform) so it composes with the entrance animation's transform. */
+@keyframes fab-tip-bob { 0%, 100% { translate: 0 0; } 50% { translate: -3px 0; } }
+@keyframes fab-tip-bob-rtl { 0%, 100% { translate: 0 0; } 50% { translate: 3px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fab-tip { animation: fab-tip-in 0.2s ease both; }
+}
+/* Phone-width: keep the bubble from crowding the screen edge. */
+@media (max-width: 420px) {
+  .fab-tip { font-size: 12px; padding: 8px 12px; bottom: 36px; }
+}
+
+/* ---------- end-of-prototype screen ---------- */
+.end-screen {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 48px 28px; gap: 4px;
+}
+.end-icon {
+  width: 76px; height: 76px; border-radius: 50%; margin-bottom: 22px;
+  background: linear-gradient(160deg, var(--teal-500), var(--teal-700));
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  animation: end-icon-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.end-icon svg { width: 38px; height: 38px; }
+@keyframes end-icon-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+.end-title { font-size: 24px; font-weight: 800; margin: 0 0 10px; line-height: 1.25; }
+.end-body { font-size: 15px; color: var(--text-muted); margin: 0; max-width: 34ch; line-height: 1.55; }
+.end-context {
+  margin-top: 18px; font-size: 13px; font-weight: 600; color: var(--accent);
+  background: var(--active-tint); border-radius: 999px; padding: 7px 14px;
+}
+[data-theme="dark"] .end-context { background: rgba(18, 176, 189, 0.14); }
+.end-actions { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; margin-top: 32px; }
+.end-actions .btn-primary { width: 100%; }
+.end-restart { justify-content: center; width: 100%; }
+.end-restart svg { width: 16px; height: 16px; }
+
+/* ---------- gallery ---------- */
+.gallery-tabs { display: flex; gap: 8px; padding: 0 16px 14px; overflow-x: auto; border-bottom: 1px solid var(--border); }
+.gallery-grid { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.gallery-grid .g-hero { width: 100%; height: 220px; object-fit: cover; border-radius: var(--radius-md); }
+.gallery-grid .g-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gallery-grid .g-row img { width: 100%; height: 160px; min-width: 0; object-fit: cover; border-radius: var(--radius-md); }
+.gallery-cat-heading { font-weight: 800; font-size: 18px; margin: 4px 0 4px; }
+
+/* ---------- AI chat overlay ---------- */
+.chat-overlay {
+  position: fixed; inset: 0; z-index: 50; color: #fff;
+  background: linear-gradient(to bottom, #103038, #0b252c, #07191f);
+  display: flex; flex-direction: column;
+}
+.chat-scroll-wrap {
+  max-width: 600px; margin: 0 auto; width: 100%; height: 100%;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.chat-header {
+  display: flex; align-items: center; justify-content: space-between; padding: 16px;
+  flex-shrink: 0;
+}
+.chat-header .chat-title { font-weight: 700; font-size: 16px; }
+.chat-header .icon-btn { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.12); color: #fff; position: relative; }
+.chat-header .badge {
+  position: absolute; top: -4px; inset-inline-end: -4px; background: var(--teal-500); color: #fff;
+  font-size: 10px; font-weight: 800; width: 16px; height: 16px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.chat-scroll {
+  flex: 1; overflow-y: auto; padding: 0 16px 16px; overscroll-behavior: contain;
+}
+.chat-heading { font-size: 26px; font-weight: 800; line-height: 1.25; margin: 6px 0 20px; }
+.chat-hero-imgs {
+  display: flex; gap: 12px; overflow-x: auto; margin: 0 -16px 20px; padding: 0 16px;
+  scrollbar-width: none;
+}
+.chat-hero-imgs::-webkit-scrollbar { display: none; }
+.chat-hero-imgs img {
+  width: 288px; height: 208px; flex-shrink: 0; border-radius: 16px; object-fit: cover; display: block;
+}
+.suggestion-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0;
+  padding: 0 16px 12px; border-top: none;
+}
+.suggestion-grid.followup-pinned {
+  display: flex; flex-wrap: wrap; gap: 8px; border-top: none; padding: 0 16px 4px;
+}
+.suggestion-tile {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px;
+  padding: 12px; cursor: pointer; text-align: start;
+}
+/* Odd tile count (5 starters) — the last one spans the row so the grid reads
+   deliberate instead of leaving a gap, and stays short enough not to crowd
+   the opener text above it. */
+.suggestion-grid > .suggestion-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.suggestion-tile .s-icon {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--teal-500); color: #fff;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
+}
+.suggestion-tile .s-icon svg { width: 20px; height: 20px; }
+.suggestion-tile .s-label { font-size: 12px; color: rgba(255,255,255,0.55); }
+.suggestion-tile .s-title { font-weight: 600; font-size: 15px; margin-top: 2px; color: #fff; }
+.suggestion-tile:disabled, .suggestion-tile[data-disabled="true"] { opacity: 0.4; cursor: default; }
+
+.chat-divider { display: flex; align-items: center; gap: 10px; margin: 24px 0 20px; color: rgba(255,255,255,0.4); font-size: 12px; }
+.chat-divider .line { flex: 1; height: 1px; background: rgba(255,255,255,0.15); border-top: 1px dashed rgba(255,255,255,0.25); }
+.chat-divider .cd-text { text-align: center; }
+.chat-divider .cd-sub { color: rgba(255,255,255,0.4); font-weight: 500; font-size: 11px; display: block; }
+.chat-divider .cd-strong { color: #fff; font-weight: 700; font-size: 14px; display: block; margin-top: 1px; }
+.chat-divider .cd-dates { color: rgba(255,255,255,0.4); font-size: 11px; display: block; margin-top: 2px; }
+
+.chat-msg { display: flex; margin-bottom: 14px; }
+.chat-msg.user { justify-content: flex-end; }
+.chat-msg .bubble {
+  max-width: 80%; padding: 12px 16px; border-radius: 16px 8px 16px 16px; font-size: 14px; line-height: 1.5;
+}
+.chat-msg.user .bubble { background: rgba(18,176,189,0.25); color: #e8f7f9; }
+[dir="rtl"] .chat-msg.user .bubble { border-radius: 8px 16px 16px 16px; }
+.chat-msg.ai-block, .chat-msg.user { animation: chat-msg-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes chat-msg-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.chat-msg.ai-block { display: block; margin-bottom: 24px; }
+.chat-msg.ai-block .ai-text { font-size: 14px; line-height: 1.6; color: #f2f5f6; margin-bottom: 4px; }
+
+/* Fast "typing" reveal: each word fades/lifts in with a tiny stagger (delay
+   set per-word inline via wrapWords()) instead of the whole line popping in
+   at once. Kept short so long replies still finish revealing quickly. */
+@keyframes word-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.ai-text .w { display: inline-block; opacity: 0; animation: word-in 0.22s ease forwards; }
+
+/* Widget cards fade in with a small stagger after the text, one after
+   another; the follow-up chips (rendered last / lowest in the message)
+   finish the sequence. */
+@keyframes chat-card-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.chat-msg.ai-block .chat-card,
+.chat-msg.ai-block .chat-amcard,
+.chat-msg.ai-block .chat-landmark-card,
+.chat-msg.ai-block .real-map-wrap,
+.chat-msg.ai-block .chat-datestrip,
+.chat-msg.ai-block .chat-faithfit-cols {
+  opacity: 0; animation: chat-card-in 0.32s ease forwards;
+}
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(1) { animation-delay: 0.16s; }
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(2) { animation-delay: 0.19s; }
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(3) { animation-delay: 0.22s; }
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(4) { animation-delay: 0.25s; }
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(5) { animation-delay: 0.28s; }
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(6) { animation-delay: 0.31s; }
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(7) { animation-delay: 0.34s; }
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(8) { animation-delay: 0.37s; }
+.chat-msg.ai-block .chat-scorerow > .chat-card:nth-of-type(1) { animation-delay: 0.12s; }
+.chat-msg.ai-block .chat-scorerow > .chat-card:nth-of-type(2) { animation-delay: 0.2s; }
+.chat-msg.ai-block .chat-mergerow > .chat-card { animation-delay: 0.12s; }
+.chat-msg.ai-block .chat-revrail > .chat-card:nth-of-type(1) { animation-delay: 0.22s; }
+.chat-msg.ai-block .chat-revrail > .chat-card:nth-of-type(2) { animation-delay: 0.28s; }
+.chat-msg.ai-block .chat-revrail > .chat-card:nth-of-type(3) { animation-delay: 0.34s; }
+.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(1) { animation-delay: 0.12s; }
+.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(2) { animation-delay: 0.18s; }
+.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(3) { animation-delay: 0.24s; }
+.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(4) { animation-delay: 0.3s; }
+.chat-msg.ai-block .real-map-wrap { animation-delay: 0.12s; }
+.chat-msg.ai-block .chat-datestrip { animation-delay: 0.12s; }
+.chat-msg.ai-block .chat-faithfit-cols { animation-delay: 0.3s; }
+
+.followup-pinned { opacity: 0; animation: chat-card-in 0.3s ease forwards; animation-delay: 0.45s; }
+.chat-msg.ai.typing .bubble { background: rgba(255,255,255,0.06); display: flex; gap: 5px; align-items: center; padding: 14px 18px; }
+.typing-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.65);
+  animation: typing-bounce 1.1s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+/* ---------- AI chat rich cards ---------- */
+.chat-card {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-md);
+  padding: 16px; color: #f2f5f6;
+}
+.chat-card .breakdown-item .b-row { color: #f2f5f6; }
+.chat-card .bar-track { background: rgba(255,255,255,0.12); }
+.chat-card-title { font-weight: 800; font-size: 15px; margin-bottom: 8px; }
+.chat-review-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.chat-review-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.chat-avatar {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--teal-600); color: #fff; font-size: 11px;
+  font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.chat-review-name { font-weight: 700; font-size: 13px; flex: 1; }
+.chat-review-score { display: flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; color: #fff; }
+.chat-review-score svg { width: 13px; height: 13px; color: var(--teal-500); }
+.chat-review-text { font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.85); margin: 0 0 6px; }
+.read-more-btn { background: none; border: none; color: var(--teal-500); font-weight: 700; font-size: 12px; padding: 0; cursor: pointer; font-family: inherit; }
+.chat-review-date { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 6px; }
+.chat-overlay .filter-chip { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.14); color: #f2f5f6; }
+.chat-overlay .followup-chip { background: rgba(19,72,81,0.7); border-color: rgba(255,255,255,0.1); color: #cde9ed; }
+.followup-chip svg { width: 13px; height: 13px; }
+.chat-overlay .followup-chip.go { background: rgba(18,176,189,0.28); border-color: var(--teal-500); color: #e8f7f9; font-weight: 700; }
+
+/* ---------- AI chat: smart response-engine widgets ---------- */
+.chat-context-line { font-size: 13px; color: rgba(255,255,255,0.6); margin: -12px 0 18px; line-height: 1.5; }
+
+.chat-score-card { min-width: 148px; flex-shrink: 0; }
+.chat-score-big { font-size: 34px; font-weight: 800; line-height: 1; display: flex; align-items: center; gap: 7px; }
+.chat-score-big svg { width: 20px; height: 20px; color: var(--green-600); flex-shrink: 0; }
+.chat-score-word { font-size: 12px; color: rgba(255,255,255,0.55); margin: 4px 0 10px; }
+.chat-score-hero { padding: 14px; }
+.chat-score-hero .chat-score-word { margin-bottom: 8px; }
+.chat-score-quote { font-size: 12.5px; font-weight: 700; color: #f2f5f6; line-height: 1.4; }
+
+/* Main score + category breakdown side by side; review carousel spans the
+   full card width beneath (see renderReviewsWidget's "overall" branch). */
+.chat-scorerow { display: flex; gap: 10px; align-items: stretch; }
+.chat-scorerow > .chat-card { flex: 1; min-width: 0; }
+.chat-revrail-wrap { margin-top: 12px; }
+
+.chat-mergerow { display: flex; gap: 14px; align-items: flex-start; margin-top: 12px; }
+.chat-revrail { display: flex; gap: 10px; overflow-x: auto; flex: 1; min-width: 0; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+.chat-revrail::-webkit-scrollbar { display: none; }
+.chat-revrail .chat-card { width: 68%; min-width: 200px; max-width: 260px; flex-shrink: 0; scroll-snap-align: start; padding: 12px; }
+.chat-revrail-cap { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+.chat-revrail-cap svg { width: 12px; height: 12px; flex-shrink: 0; }
+.chat-overall-pill {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700;
+  background: rgba(255,255,255,0.1); color: #fff; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+}
+.chat-overall-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+.chat-amsec { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.45); margin: 0 0 8px; font-weight: 700; }
+.chat-amsec.prem { color: var(--teal-500); }
+.chat-amgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-bottom: 14px; }
+.chat-amitem { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #f2f5f6; }
+.chat-am-icon {
+  width: 32px; height: 32px; border-radius: 9px; background: rgba(255,255,255,0.08); color: var(--teal-500);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.chat-am-icon svg { width: 17px; height: 17px; }
+
+/* Standard amenities scroll horizontally instead of wrapping, so the full
+   list stays reachable without pushing the card taller. */
+.chat-amrow { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 0; scroll-snap-type: x mandatory; }
+.chat-amrow::-webkit-scrollbar { display: none; }
+.chat-amrow .chat-amitem { flex-shrink: 0; scroll-snap-align: start; white-space: nowrap; }
+
+/* Premium reads as the showcase tier: photo cards, not icon rows. */
+.chat-amcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.chat-amcard {
+  border-radius: var(--radius-md); overflow: hidden; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.chat-amcard img { width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; display: block; }
+.chat-amcard-label {
+  display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #f2f5f6;
+  padding: 9px 10px;
+}
+.chat-amcard-label .chat-am-icon { background: rgba(18,176,189,0.14); }
+
+.chat-faithfit-cols { display: flex; gap: 18px; margin-top: 14px; }
+.chat-faithfit-col { flex: 1; min-width: 0; }
+.chat-faithfit-item { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: rgba(255,255,255,0.85); margin-bottom: 8px; line-height: 1.4; }
+.chat-faithfit-item .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal-500); flex-shrink: 0; margin-top: 6px; }
+.chat-faithfit-item.worth .dot { background: #caa356; }
+
+.chat-datestrip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.chat-datestrip::-webkit-scrollbar { display: none; }
+.chat-datecard {
+  flex-shrink: 0; min-width: 108px; border: 2px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 10px;
+  text-align: center; background: rgba(255,255,255,0.05); scroll-snap-align: center; cursor: pointer;
+}
+.chat-datecard.active { border-color: var(--teal-500); background: rgba(18,176,189,0.1); }
+.chat-datecard .pr { font-weight: 800; font-size: 15px; color: #f2f5f6; margin-top: 4px; }
+.chat-datecard .dr { font-size: 11.5px; color: rgba(255,255,255,0.5); margin-top: 6px; }
+
+.chat-cost-row { display: flex; justify-content: space-between; font-size: 13px; color: rgba(255,255,255,0.75); padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.chat-cost-row.total { color: #fff; font-weight: 800; font-size: 15px; border-bottom: none; padding-top: 10px; }
+.chat-card-photo { width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; display: block; }
+
+.chat-empty-note { font-size: 13px; color: rgba(255,255,255,0.55); }
+
+/* kind:"kv" — reusable key/value card (check-in, policies, children, dining) */
+.chat-kv { padding: 12px 14px; }
+.chat-kv-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.45); font-weight: 700; margin-bottom: 8px; }
+.chat-kv-row {
+  display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.07); color: rgba(255,255,255,0.6);
+}
+.chat-kv-row:last-child { border-bottom: none; }
+.chat-kv-row b { color: #f2f5f6; font-weight: 700; text-align: end; }
+.chat-kv-li { font-size: 13px; color: rgba(255,255,255,0.75); padding: 4px 0 4px 14px; position: relative; }
+.chat-kv-li::before { content: "•"; position: absolute; inset-inline-start: 0; color: var(--teal-500); }
+
+/* kind:"roomlist" — collapsed room cards via native <details>, so expand
+   survives a re-render and needs no JS. */
+.chat-roomcount { font-size: 11.5px; color: rgba(255,255,255,0.45); margin-bottom: 8px; }
+.chat-roomlist { display: flex; flex-direction: column; gap: 8px; }
+.chat-roomcard {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px; overflow: hidden;
+}
+.chat-roomcard > summary {
+  list-style: none; cursor: pointer; padding: 9px 10px; display: flex; align-items: center; gap: 10px;
+}
+.chat-roomcard > summary::-webkit-details-marker { display: none; }
+.chat-roomcard-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0; display: block; }
+.chat-roomcard-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.chat-roomcard-name {
+  font-weight: 700; font-size: 13px; color: #f2f5f6; line-height: 1.25;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chat-roomcard-sub { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 1px; }
+.chat-roomcard-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.chat-roomcard-price { font-weight: 800; font-size: 13.5px; color: var(--teal-500); white-space: nowrap; }
+.chat-roomcard-chev { color: rgba(255,255,255,0.45); display: flex; transition: transform 0.18s ease; }
+.chat-roomcard-chev svg { width: 15px; height: 15px; }
+.chat-roomcard[open] .chat-roomcard-chev { transform: rotate(180deg); }
+.chat-roomcard-body { padding: 4px 12px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+.chat-roomcard-cta { margin-top: 10px; }
+.chat-roomcard-cta .booking-book-btn { width: 100%; }
+/* Fixed 2 rows, scrolling sideways in 2x2 pages: the full Booking.com
+   surroundings list is too tall to stack, so only the first four are in view
+   and the rest are a horizontal swipe away. */
+.chat-landmark-grid {
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto);
+  grid-auto-columns: calc(50% - 4px); gap: 8px; margin: 12px 0;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.chat-landmark-grid::-webkit-scrollbar { display: none; }
+.chat-landmark-grid > .chat-landmark-card { scroll-snap-align: start; }
+.chat-landmark-card {
+  display: flex; align-items: center; gap: 9px; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 8px 9px; min-width: 0;
+}
+.chat-landmark-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.08); color: var(--teal-500);
+}
+.chat-landmark-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.chat-landmark-avatar svg { width: 15px; height: 15px; }
+.chat-landmark-body { flex: 1; min-width: 0; }
+.chat-landmark-tag {
+  display: inline-block; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+  color: var(--teal-500); background: rgba(18,176,189,0.14); padding: 1px 6px; border-radius: 999px; margin-bottom: 2px;
+}
+.chat-landmark-name {
+  font-weight: 700; font-size: 12px; color: #f2f5f6; line-height: 1.2;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chat-landmark-meta { font-size: 10.5px; color: rgba(255,255,255,0.5); margin-top: 1px; white-space: nowrap; }
+
+.chat-overlay .real-map-wrap { margin-top: 4px; }
+.chat-overlay .map-expand-btn { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.15); color: #fff; }
+
+.booking-card { padding: 18px; }
+.booking-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; color: var(--teal-500); }
+.booking-room-name { font-size: 19px; font-weight: 800; margin-top: 4px; }
+.booking-room-view { font-size: 13px; color: rgba(255,255,255,0.6); }
+.booking-room-spec { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 3px; }
+.booking-pick { display: flex; align-items: center; gap: 6px; color: var(--teal-500); font-size: 13px; font-weight: 700; margin-top: 8px; }
+.booking-pick svg { width: 14px; height: 14px; }
+/* Native horizontal swipe carousel: all images live in one snapping strip so
+   touch/trackpad swipe works without JS, and the dots just follow scroll. */
+.booking-carousel {
+  border-radius: var(--radius-sm); overflow-x: auto; overflow-y: hidden; display: flex;
+  scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.booking-carousel::-webkit-scrollbar { display: none; }
+.booking-carousel img {
+  width: 100%; flex: 0 0 100%; height: 190px; object-fit: cover; display: block; scroll-snap-align: center;
+}
+.carousel-dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 4px; }
+.carousel-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.25); border: none; padding: 0; cursor: pointer; }
+.carousel-dot.active { background: var(--teal-500); width: 16px; border-radius: 3px; }
+.booking-amenity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 14px 0; }
+.booking-amenity { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: rgba(255,255,255,0.8); }
+.booking-amenity svg { width: 16px; height: 16px; color: var(--teal-500); flex-shrink: 0; }
+.booking-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.booking-price { font-size: 19px; font-weight: 800; }
+.booking-cancel { font-size: 12px; color: #7fd6a8; margin-top: 2px; }
+.booking-book-btn { background: #e0524c; padding: 12px 22px; }
+.see-more-rooms-btn {
+  width: 100%; text-align: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  color: #f2f5f6; border-radius: 999px; padding: 12px; font-weight: 700; font-size: 13px; margin-top: 10px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit;
+}
+.see-more-rooms-btn svg { width: 14px; height: 14px; }
+
+.chat-input-bar { padding: 12px 16px 18px; flex-shrink: 0; }
+.chat-input-row {
+  display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 999px;
+  padding: 6px 6px 6px 18px;
+}
+[dir="rtl"] .chat-input-row { padding: 6px 18px 6px 6px; }
+.chat-input-row input {
+  flex: 1; border: none; outline: none; font-size: 14px; background: transparent; color: #0d1417;
+  font-family: inherit; padding: 8px 0;
+}
+.chat-input-row input::placeholder { color: #97a0a4; }
+.chat-send {
+  width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--teal-600); color: #fff;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+}
+.chat-send svg { width: 18px; height: 18px; }
+.chat-send:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; z-index: 100; box-shadow: var(--shadow-lg);
+  max-width: 90vw; text-align: center;
+}
+
+/* ---------- bottom sheet (filters/sort/etc stubs) ---------- */
+.sheet-backdrop {
+  position: fixed; inset: 0; background: rgba(10, 16, 18, 0.5); z-index: 40;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  background: var(--bg); width: 100%; max-width: 600px; border-radius: 20px 20px 0 0;
+  padding: 20px; max-height: 70vh; overflow-y: auto;
+}
+.sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 4px; margin: 0 auto 16px; }
+.sheet h3 { margin: 0 0 16px; font-size: 18px; }
+.sheet-option {
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 0;
+  border-bottom: 1px solid var(--border); cursor: pointer; font-size: 15px;
+}
+.sheet-option:last-child { border-bottom: none; }
+.sheet-option.selected { color: var(--accent); font-weight: 700; }
+.sheet-option svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+@media (max-width: 400px) {
+  .detail-hero-main { height: 220px; }
+  .suggestion-grid { gap: 8px; }
+}
