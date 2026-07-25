@@ -3,18 +3,9 @@
 Clickable prototype of a **scripted** (no live LLM) AI-chat feature on the hotel
 details page, built for moderated usability testing on mobile.
 
-Live: https://tahaazam-alm.github.io/alm-stays-ai-search/
+**Live: https://tahaazam-alm.github.io/alm-stays-ai-search/**
 
-## Running locally
-
-Static files — no build step. Serve the folder over HTTP (needed for the map
-tiles and `fetch`):
-
-```bash
-python3 -m http.server 8140
-```
-
-Then open http://localhost:8140
+Static files, no build step — pushing to `main` redeploys Pages automatically.
 
 ## Files
 
