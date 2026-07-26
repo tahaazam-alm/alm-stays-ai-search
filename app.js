@@ -543,20 +543,30 @@ function renderGallery() {
 // Overlays
 // ---------------------------------------------------------------------------
 
-// Only the most recent AI response's chips are shown, pinned above the input
-// in the same slot the 4 starting tiles occupied before chatting. `data-intent`
-// (not raw text) drives resolution — see resolveIntent() in data.js.
+// Only the most recent AI response's chips are shown, pinned directly above the
+// composer so the next action is always in reach without scrolling. Kept to a
+// single scrolling row — as a wrapping block this cost ~180px of fixed chrome
+// per turn on a phone; it is now ~41px.
+// `data-intent` (not raw text) drives resolution — see resolveIntent() in data.js.
 function renderPinnedFollowUps(messages) {
   const last = [...messages].reverse().find((m) => m.role === "ai" && m.response && m.response.chips && m.response.chips.length);
   if (!last) return "";
+  const chipHtml = (chip) =>
+    `<button class="filter-chip followup-chip ${chip.advance ? "go" : ""}" data-action="chat-followup" data-intent="${chip.intent}" data-label="${escapeHtml(chip.label)}">${escapeHtml(chip.label)} ${ICONS.chevronRight}</button>`;
+
+  // Two lines, one pill style throughout: topic chips scroll across the full
+  // width, the advance CTA is the same pill on its own line beneath them.
+  // Sharing one line does not work — the CTA took half the width and the topic
+  // behind it was clipped mid-word, which read as a broken overlap. "Always one
+  // tap to booking from anywhere in the conversation" is a product rule
+  // (DECISIONS.md), so the CTA cannot simply scroll away with the topics.
+  const advance = last.response.chips.find((c) => c.advance);
+  const topics = last.response.chips.filter((c) => !c.advance);
+
   return `
-    <div class="suggestion-grid followup-pinned">
-      ${last.response.chips
-        .map(
-          (chip) =>
-            `<button class="filter-chip followup-chip ${chip.advance ? "go" : ""}" data-action="chat-followup" data-intent="${chip.intent}" data-label="${escapeHtml(chip.label)}">${escapeHtml(chip.label)} ${ICONS.chevronRight}</button>`
-        )
-        .join("")}
+    <div class="followup-bar">
+      ${topics.length ? `<div class="followup-row">${topics.map(chipHtml).join("")}</div>` : ""}
+      ${advance ? `<div class="followup-advance-row">${chipHtml(advance)}</div>` : ""}
     </div>
   `;
 }
@@ -1045,11 +1055,11 @@ function renderChatOverlay() {
   // Quick tiles map straight onto the same intents a typed question or a
   // follow-up chip would resolve to — one funnel, three entry points.
   const quickTiles = [
-    { intent: "reviews", icon: ICONS.badgeCheck, label: s.quickReviews.label, title: s.quickReviews.title },
-    { intent: "location", icon: ICONS.mapPin, label: s.quickLocation.label, title: s.quickLocation.title },
-    { intent: "amenities", icon: ICONS.sparkle, label: s.quickAmenities.label, title: s.quickAmenities.title },
-    { intent: "muslim_fit", icon: ICONS.shieldCheck, label: s.quickMuslim.label, title: s.quickMuslim.title },
-    { intent: "book", icon: ICONS.bed, label: s.quickBook.label, title: s.quickBook.title },
+    { intent: "reviews", icon: ICONS.badgeCheck, title: s.quickReviews.title, short: s.quickReviews.short },
+    { intent: "location", icon: ICONS.mapPin, title: s.quickLocation.title, short: s.quickLocation.short },
+    { intent: "amenities", icon: ICONS.sparkle, title: s.quickAmenities.title, short: s.quickAmenities.short },
+    { intent: "muslim_fit", icon: ICONS.shieldCheck, title: s.quickMuslim.title, short: s.quickMuslim.short },
+    { intent: "book", icon: ICONS.bed, title: s.quickBook.title, short: s.quickBook.short },
   ];
 
   return `
@@ -1112,23 +1122,23 @@ function renderChatOverlay() {
           }
         </div>
         ${
-          !hasMessages
-            ? `
-          <div class="suggestion-grid">
+          hasMessages
+            ? renderPinnedFollowUps(messages)
+            : `
+          <div class="suggestion-heading">${s.quickHeading}</div>
+          <div class="suggestion-row">
             ${quickTiles
               .map(
                 (tile) => `
               <button class="suggestion-tile" data-action="quick-chat" data-intent="${tile.intent}" data-label="${escapeHtml(tile.title)}">
                 <div class="s-icon">${tile.icon}</div>
-                <div class="s-label">${tile.label}</div>
-                <div class="s-title">${tile.title}</div>
+                <div class="s-title">${tile.short}</div>
               </button>
             `
               )
               .join("")}
           </div>
         `
-            : renderPinnedFollowUps(messages)
         }
         <div class="chat-input-bar">
           <div class="chat-input-row">
@@ -1200,6 +1210,8 @@ function syncChatScrollLock() {
 }
 
 function render() {
+  // Read before innerHTML wipes the DOM — the input can't be focused after.
+  const hadChatFocus = document.activeElement && document.activeElement.id === "chatInput";
   document.body.dir = state.lang ? t().dir : "ltr";
   document.documentElement.setAttribute("data-theme", state.theme);
   document.body.setAttribute("data-theme", state.theme);
@@ -1220,9 +1232,13 @@ function render() {
     ${renderToast()}
   `;
 
-  // Refocus + restore cursor position in the chat input across re-renders.
+  // Restore focus + cursor ONLY if the input already had focus before this
+  // re-render. Focusing unconditionally opened the keyboard the moment the chat
+  // opened, and re-opened it after every chip tap — covering the chips and the
+  // answer the participant was reading. Whether they tap or type is a research
+  // question; auto-focusing answers it for them.
   const chatInput = document.getElementById("chatInput");
-  if (chatInput && state.chatOpen) {
+  if (chatInput && state.chatOpen && hadChatFocus) {
     chatInput.focus();
     const v = chatInput.value;
     chatInput.setSelectionRange(v.length, v.length);
@@ -1261,6 +1277,42 @@ function onFabTipScroll() {
 }
 window.addEventListener("scroll", onFabTipScroll, { passive: true });
 window.addEventListener("resize", onFabTipScroll, { passive: true });
+
+// The chat overlay is position:fixed, which iOS Safari sizes to the LAYOUT
+// viewport — that does not shrink for the keyboard, so the composer and chips
+// ended up behind it. Android/Chrome shrinks the layout viewport and is fine
+// either way. Track the visual viewport and let CSS use it as the height.
+// `scroll` matters as much as `resize`: iOS shifts the visual viewport rather
+// than resizing it when the keyboard animates in.
+(function trackKeyboardViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const root = document.documentElement;
+
+  // --vvh is applied ONLY while the viewport is actually shrunk by a keyboard.
+  // An always-on binding is a trap: visualViewport's resize does not fire for
+  // every viewport change (verified here), so the var went stale and pinned the
+  // overlay to the old height — pushing the composer 177px below the fold, the
+  // exact bug it exists to prevent. Base height stays 100dvh, which is correct
+  // with no JS at all, and every event re-checks and clears a stale value.
+  const apply = () => {
+    if (window.innerHeight - vv.height > 80) {
+      root.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
+      root.setAttribute("data-kb", "1");
+    } else {
+      root.style.removeProperty("--vvh");
+      root.removeAttribute("data-kb");
+    }
+  };
+  vv.addEventListener("resize", apply, { passive: true });
+  vv.addEventListener("scroll", apply, { passive: true });
+  window.addEventListener("resize", apply, { passive: true });
+  window.addEventListener("orientationchange", apply, { passive: true });
+  // The keyboard animates in after focus, so re-check once it has settled.
+  document.addEventListener("focusin", () => setTimeout(apply, 150), true);
+  document.addEventListener("focusout", () => setTimeout(apply, 150), true);
+  apply();
+})();
 
 // Called after each render so leaving the detail page (or opening the chat)
 // clears a stale tooltip immediately rather than on the next scroll.
