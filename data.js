@@ -52,9 +52,10 @@ const STRINGS = {
     chatHeading: (name) => `Ask anything about ${name}`,
     nowViewing: "Now viewing",
     chatPlaceholder: (name) => `Ask anything about ${name}…`,
-    // Deliberately neutral. "Try asking" would nudge participants toward tapping,
-    // and whether they tap or type is one of the things being measured.
-    quickHeading: "Suggested",
+    // Reads into the cards below it, so it stays a fragment with no full stop.
+    // Note for analysis: this phrasing invites tapping, so tap-vs-type rates are
+    // not neutral evidence — it replaced a flatter "Suggested" by product choice.
+    quickHeading: "Start by asking about",
     // `short` is what the compact starter card shows — the card is one line of
     // ~16 characters, so it cannot carry the label + title pair.
     quickReviews: { label: "Ask about", title: "Guest Reviews", short: "Guest reviews" },
@@ -134,7 +135,7 @@ const STRINGS = {
     chatHeading: (name) => `اسأل أي شيء عن ${name}`,
     nowViewing: "تستعرض الآن",
     chatPlaceholder: (name) => `اسأل أي شيء عن ${name}…`,
-    quickHeading: "مقترحات",
+    quickHeading: "ابدأ بالسؤال عن",
     quickReviews: { label: "اسأل عن", title: "تقييمات الضيوف", short: "تقييمات الضيوف" },
     quickLocation: { label: "استكشف", title: "الموقع والمحيط", short: "الموقع والمحيط" },
     quickAmenities: { label: "اسأل عن", title: "المرافق والخدمات", short: "المرافق" },
