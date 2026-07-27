@@ -55,8 +55,23 @@ Every **offered** topic (not just tapped ones) is recorded and never re-offered,
 so chips stay fresh and the row thins to just the advance CTA when a theme runs
 out.
 
-### The advance chip shows every single turn
-There is always one tap to booking from anywhere in the conversation.
+### There is always one tap to booking — but not always a chip
+The advance chip shows on every turn **except where the widget already renders a
+"Book now"**. Two identical CTAs on one screen is noise, so the chip is dropped
+there and the freed slot goes to a third topic the guest has not asked about yet.
+
+`widgetHasBookCta()` is the single source of truth: every room card qualifies —
+the list rows, the single-match card, and the cheapest-rate card. **The one
+exception is the total-cost breakdown**, which has no control of its own, so
+removing the chip there would strand booking.
+
+This was originally scoped to `kind: "roomlist"` alone, which missed
+`cheapest_refundable` — it renders the full booking card, button included, and
+still got the chip.
+
+`audit.js` gate 5 now asserts the **reachability**, not the chip: every reply
+must offer a route to booking, as the advance chip or as the room cards' CTA. A
+reply with neither is the regression worth catching.
 
 ### "Muslim friendly", not "Faith & family"
 Renamed throughout: theme `muslim`, intent `muslim_fit`. Reflects how the
@@ -73,9 +88,32 @@ signal than a padded amenity list. Never assume the user wants alcohol-free or
 prayer facilities — surface these as answerable topics and let them pull.
 
 ### Assert nothing outside the record
-There is no qibla-direction field and no halal certification, so the answers say
-so explicitly rather than implying. A confidently wrong "yes" on halal, alcohol,
-prayer, price or policy is the worst possible failure mode.
+There is no qibla-direction field and no halal certification, so the answers do
+not imply otherwise. A confidently wrong "yes" on halal, alcohol, prayer, price
+or policy is the worst possible failure mode.
+
+**Amended:** not asserting something is not the same as narrating its absence.
+Two sentences were removed for saying nothing about the hotel:
+
+- prayer — *"Qibla-in-room isn't on file."*
+- halal — *"I don't have a halal certification on file, so I can't confirm that
+  specifically."*
+
+Both were data-availability language rather than answers, and read as system
+messages. What keeps each answer honest is already in the sentence that remains:
+*"no dedicated prayer room is mentioned in guest reviews"* is a real finding,
+and *"guests describe halal-friendly options"* attributes the claim to reviews
+rather than to the hotel. Neither now implies a certification or a qibla
+marker exists.
+
+Two similar sentences survive on purpose, because the missing fact is one a
+guest would actually want: spa "Treatment hours aren't on file" and gym
+"Opening hours aren't on file". Those say *check this yourself*; the removed
+ones said nothing.
+
+Empty-state fallbacks are a separate case and stay — when there genuinely is no
+data ("I don't have nearby dining on file for this stay"), the absence *is* the
+answer.
 
 ### Cheaper dates: only show genuinely cheaper ones
 No "check price" placeholders. Every card shows a real price and a "Save X" pill,
@@ -120,6 +158,106 @@ priority ordering alone **cannot** fix that class of problem.
 `family`, "family rooms" must beat `family`, "room service" must beat
 `cat_service`, "halal friendly" must beat `halal`, "refund policy" must beat
 `cancellation`'s neighbours). Verified by `audit.js` gate 1.
+
+### "Cheapest" ranks, it does not filter
+A superlative asked for **one** room, so after the requirements filter, the list
+is ranked down to one and the sentence says how many it beat: *"The cheapest of
+3 room types that match — with a king bed."* The `rank` rides on the widget so
+the renderer narrows identically off the same filter, and the card quotes the
+cheapest rate that actually met the requirements.
+
+Only the cheap direction exists — nobody asks a booking assistant for the most
+expensive room.
+
+This also closed a routing gap: *"cheapest room with a view"* used to reach
+`cheapest_refundable` (which owns the phrase "cheapest room") and quietly drop
+the view. A superlative with a requirement attached now always takes the
+generated path, which can both filter and rank.
+
+Compared on the **raw** rate price. A picked date scales every rate by the same
+ratio, so the ordering — and therefore the winner — is identical either way.
+
+### A single match shows the card, not a collapsed row
+A one-result room list has nothing to compare against, so the collapsed row is
+all cost and no benefit — the guest has to tap to see the thing they just asked
+for. One match renders the full booking card instead (no RECOMMENDED eyebrow:
+it is the only room that fits, not a pick), and the "N of M rooms" line is
+dropped because the sentence above it already says "1 of 6 …" word for word.
+
+The copy follows: no "tap to compare" where there is nothing to tap, and the
+plural is fixed — `rooms_view` used to render "1 room types come with a named
+view" on the one-room hotels, and `book` invited a tap on "any room" when there
+was only ever one.
+
+**The card must quote the rate that qualified.** `roomMatchesFilter` only asks
+whether *some* rate satisfies a rate-level requirement, so showing rate 0 under
+"matches — no prepayment" would put a "Pay in advance" price and tag on the
+answer to the opposite question. `rateMatchingFilter()` picks the qualifying
+rate, for the rows as well as the card.
+
+### Two chips are reachable but never offered
+`CHIP_SUPPRESSED` holds `book` (the advance CTA already points there) and
+`price`. "What is the total price?" reads like a system query rather than
+something a guest would say, and its answer is a cost breakdown the room cards
+already price per night. Both still answer when typed.
+
+### Bare food words belong to on-site dining
+"What kind of restaurants are available" used to answer with a **room list** —
+`dining_onsite` deliberately carried no bare "restaurant"/"food"/"مطاعم",
+because it sat above `dining_nearby` in PRIORITY and would have swallowed
+"restaurants nearby" whole. So nothing matched, and `book` picked it up on
+"available".
+
+`dining_nearby` now sits **above** `dining_onsite`, claiming its own explicitly-
+nearby phrases first, which frees the bare terms to mean on-site — the right
+default on a hotel page. Both stay above `cat_service`, which is what keeps
+"room service" out of the service-rating answer.
+
+### Room requirements are slots, not just flags
+A free-text query is scanned for room requirements independently of the intent
+match. Each one is a **criterion**: either a bare id (`connecting`) or a slot
+carrying a value (`{id: "view", value: "sea"}`, `{id: "sleeps", value: 4}`).
+Seven exist — `view`, `bed`, `connecting`, `refundable`, `breakfast`,
+`prepayment`, `sleeps` — and any number stack with AND.
+
+"Rooms with a sea view" used to route to `rooms_view` and list all three
+named-view rooms, only one of which was the one asked for. The value now
+filters, and the answer names it back ("with a Sea view").
+
+**The view enum is derived from the records** (`viewValueTokens()`), never
+hardcoded — a hotel with a "Marina view" starts matching with no code change.
+A view *name* is only looked for once the generic `view` criterion has fired,
+so a stray "city" elsewhere in a sentence cannot invent a filter.
+
+Routing order: more than one requirement, or one carrying a value, or one no
+intent owns (`prepayment`) → the generated combined answer. A single plain
+requirement that an intent does own still gets that intent's hand-written copy.
+
+**Bed type is read off the hotel's own wording, and only where it exists.** The
+`bed` field says *"1 extra-large double bed"* — it never says king or queen —
+but the room names do, in both languages ("Zaabeel Room Double Queen" / "غرفة
+زعبيل بسريرين كوين"). Calling an extra-large double a "king" would be us
+deciding that, so only what the record spells out counts. A query with no bed
+type in it ("what beds are there?") drops the criterion rather than matching
+every room and padding the requirement list.
+
+**Occupancy and bed type are only on file for the deep hotels.** Asking The Lana
+for a room that sleeps 4 drops the criterion and says so — *"Room capacity isn't
+on file here"* — rather than answering "no room type matches", which would read
+as *this hotel has no such room*. `UNANSWERABLE_NOTE` holds one sentence per
+requirement the record cannot speak to.
+
+### Negation blocks, it never inverts
+"Rooms without a view" matches the `view` keywords, and a flat matcher cannot
+represent *not X* — so it answered with the three rooms that **do** have one.
+`NEGATED_PHRASES` maps explicit negations to the requirement they invert; a
+negated requirement is dropped from the slots **and** blocks the intent that
+owns it, so the reply falls through to the full room list, where each card
+states its own view and rates.
+
+Blocking is per-requirement on purpose: "a non-refundable room with a sea view"
+still answers the view part. `"no prepayment"` is deliberately *not* a negation —
+it is a positive requirement (pay later), and `audit.js` gate 7 asserts that.
 
 ### `rooms` participates in the tangent pool, minus its headline
 `rooms` has the most content, and excluding it entirely stranded topics that

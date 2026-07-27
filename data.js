@@ -258,19 +258,34 @@ const HOTELS = [
     // (checked 2026-07-25) — "most popular facilities" split into the photo-led
     // premium tier and the compact standard row.
     amenitiesPremium: [
-      { icon: "waves", label: { en: "2 swimming pools", ar: "مسبحان" }, photo: "assets/zaabeel-property-4.webp" },
-      { icon: "sparkle", label: { en: "Spa & wellness centre", ar: "مركز سبا وعافية" }, photo: "assets/zaabeel-spa-1.webp" },
-      { icon: "utensilsCrossed", label: { en: "6 restaurants", ar: "٦ مطاعم" }, photo: "assets/zaabeel-food-1.webp" },
+      { icon: "waves", label: { en: "2 swimming pools", ar: "مسبحان" }, photo: "assets/zaabeel-property-4.webp", photos: ["assets/zaabeel-property-4.webp", "assets/zaabeel-property-3.webp"] },
+      { icon: "sparkle", label: { en: "Spa & wellness centre", ar: "مركز سبا وعافية" }, photo: "assets/zaabeel-spa-1.webp", photos: ["assets/zaabeel-spa-1.webp", "assets/zaabeel-spa-2.webp", "assets/zaabeel-spa-3.webp"] },
+      { icon: "utensilsCrossed", label: { en: "6 restaurants", ar: "٦ مطاعم" }, photo: "assets/zaabeel-food-1.webp", photos: ["assets/zaabeel-food-1.webp", "assets/zaabeel-food-2.webp", "assets/zaabeel-food-3.webp", "assets/zaabeel-food-4.webp"] },
       { icon: "martini", label: { en: "Bar", ar: "بار" }, photo: "assets/zaabeel-property-2.webp" },
     ],
+    // Full facility list as shown on this hotel's own Amenities section
+    // (checked 2026-07-27). `group` mirrors the categories used there, so a
+    // grouped view can be built without re-deriving them. `kids: true` marks
+    // the family-relevant ones — that flag is what a "good for kids?" answer
+    // filters on, rather than guessing from labels.
     amenitiesStandard: [
-      { icon: "utensils", label: { en: "Good breakfast", ar: "إفطار جيد" } },
-      { icon: "dumbbell", label: { en: "Fitness centre", ar: "نادٍ رياضي" } },
-      { icon: "bell", label: { en: "Room service", ar: "خدمة الغرف" } },
-      { icon: "car", label: { en: "Free parking", ar: "مواقف مجانية" } },
-      { icon: "wifi", label: { en: "Free Wi-Fi", ar: "واي فاي مجاني" } },
-      { icon: "coffee", label: { en: "Tea/coffee maker in all rooms", ar: "آلة شاي وقهوة في كل الغرف" } },
-      { icon: "ban", label: { en: "Non-smoking rooms", ar: "غرف لغير المدخنين" } },
+      { icon: "utensils", label: { en: "Good breakfast", ar: "إفطار جيد" }, group: "dining" },
+      { icon: "bell", label: { en: "Room service", ar: "خدمة الغرف" }, group: "dining" },
+      { icon: "dumbbell", label: { en: "Gym/fitness centre", ar: "نادٍ رياضي" }, group: "wellness" },
+      { icon: "users", label: { en: "Front desk", ar: "مكتب الاستقبال" }, group: "frontDesk" },
+      { icon: "badgeCheck", label: { en: "Concierge", ar: "خدمة الكونسيرج" }, group: "frontDesk" },
+      { icon: "bag", label: { en: "Luggage storage", ar: "حفظ الأمتعة" }, group: "frontDesk" },
+      { icon: "car", label: { en: "Free parking", ar: "مواقف مجانية" }, group: "parking" },
+      { icon: "checkCircle", label: { en: "Wheelchair accessible", ar: "مهيأ لذوي الاحتياجات" }, group: "accessibility" },
+      { icon: "expand", label: { en: "Lifts", ar: "مصاعد" }, group: "general" },
+      { icon: "ban", label: { en: "Non-smoking hotel", ar: "فندق لغير المدخنين" }, group: "general" },
+      { icon: "sparkle", label: { en: "Garden", ar: "حديقة" }, group: "general" },
+      { icon: "landmark", label: { en: "Ballroom", ar: "قاعة احتفالات" }, group: "general" },
+      { icon: "calendar", label: { en: "Conference room", ar: "قاعة اجتماعات" }, group: "general" },
+      { icon: "wifi", label: { en: "Free Wi-Fi", ar: "واي فاي مجاني" }, group: "general" },
+      { icon: "coffee", label: { en: "Tea/coffee maker in all rooms", ar: "آلة شاي وقهوة في كل الغرف" }, group: "general" },
+      { icon: "waves", label: { en: "Kids pool", ar: "مسبح للأطفال" }, group: "family", kids: true },
+      { icon: "star", label: { en: "Children's activities", ar: "أنشطة للأطفال" }, group: "family", kids: true },
     ],
     faithFit: {
       evidence: [
@@ -452,9 +467,9 @@ const HOTELS = [
       mosque: { name: { en: "Business Bay mosque", ar: "مسجد الخليج التجاري" }, dist: "0.9 km" },
     },
     amenitiesPremium: [
-      { icon: "waves", label: { en: "Rooftop infinity pool", ar: "مسبح لا نهائي على السطح" }, photo: "assets/lana-property-3.webp" },
-      { icon: "sparkle", label: { en: "Spa & wellness centre", ar: "مركز سبا وعافية" }, photo: "assets/lana-spa-1.webp" },
-      { icon: "utensils", label: { en: "Canal-front dining venues", ar: "مطاعم مطلة على القناة" }, photo: "assets/lana-food-1.webp" },
+      { icon: "waves", label: { en: "Rooftop infinity pool", ar: "مسبح لا نهائي على السطح" }, photo: "assets/lana-property-3.webp", photos: ["assets/lana-property-3.webp", "assets/lana-property-4.webp"] },
+      { icon: "sparkle", label: { en: "Spa & wellness centre", ar: "مركز سبا وعافية" }, photo: "assets/lana-spa-1.webp", photos: ["assets/lana-spa-1.webp", "assets/lana-spa-2.webp", "assets/lana-spa-3.webp"] },
+      { icon: "utensils", label: { en: "Canal-front dining venues", ar: "مطاعم مطلة على القناة" }, photo: "assets/lana-food-1.webp", photos: ["assets/lana-food-1.webp", "assets/lana-food-2.webp", "assets/lana-food-3.webp", "assets/lana-food-4.webp"] },
     ],
     amenitiesStandard: [
       { icon: "wifi", label: { en: "Free Wi-Fi", ar: "واي فاي مجاني" } },
@@ -489,7 +504,9 @@ const HOTELS = [
       property: ["assets/lana-hero.webp", "assets/lana-property-2.webp", "assets/lana-property-3.webp", "assets/lana-property-4.webp"],
       rooms: ["assets/lana-room-1.webp", "assets/lana-room-2.webp", "assets/lana-room-3.webp", "assets/lana-room-4.webp", "assets/lana-room-5.webp"],
       spa: ["assets/lana-spa-1.webp", "assets/lana-spa-2.webp", "assets/lana-spa-3.webp"],
-      gym: ["assets/lana-gym-1.webp", "assets/lana-gym-2.webp"],
+      // Only one gym shot exists for this property; lana-gym-1.webp was
+      // referenced but never added, so the tab led with a broken image.
+      gym: ["assets/lana-gym-2.webp"],
       food: ["assets/lana-food-1.webp", "assets/lana-food-2.webp", "assets/lana-food-3.webp", "assets/lana-food-4.webp"],
     },
   },
@@ -625,10 +642,336 @@ function perNightOf(h, rate) {
 // Rooms matching a roomlist filter. "view" deliberately excludes plain city
 // views; with real inventory this should key off a structured viewType field
 // rather than a string check (HANDOFF item 5, production note).
+// A criterion is either a bare id ("connecting") or a slot with a value
+// ({ id: "view", value: "sea" } / { id: "sleeps", value: 4 }). Bare ids are kept
+// because intents like `cancellation` pass a plain string.
+function criterionId(c) { return typeof c === "string" ? c : c.id; }
+function criterionValue(c) { return typeof c === "string" ? undefined : c.value; }
+
+// Rate-level tests. A room qualifies if ANY of its rates does — the card shows
+// rate 0, but the guest can still pick a different one inside it.
+function anyRate(room, fn) { return (room.rates || []).some(fn); }
+function rateHasTag(rate, re) { return ((rate.tags && rate.tags.en) || []).some((t) => re.test(t)); }
+
+function roomMatchesFilter(room, filter, lang) {
+  const id = criterionId(filter);
+  const value = criterionValue(filter);
+
+  if (id === "view") {
+    // No value → any named view (i.e. not the default city view).
+    if (value === undefined) return !/city/i.test(room.view.en);
+    return viewSlug(room.view.en) === value;
+  }
+  if (id === "bed") return value === undefined || bedTypesOf(room).includes(value);
+  if (id === "connecting") return !!room.connecting;
+  if (id === "refundable") return anyRate(room, (rate) => isRefundableRate(rate, lang));
+  if (id === "breakfast") return anyRate(room, (rate) => rateHasTag(rate, /breakfast/i));
+  // "No prepayment needed" — the guest is asking to pay later, which is a
+  // positive requirement even though it reads as a negative.
+  if (id === "prepayment") return anyRate(room, (rate) => rateHasTag(rate, /no prepayment/i));
+  if (id === "sleeps") return value === undefined || room.sleeps >= value;
+  return true;
+}
+
+// "Burj Khalifa view" -> "burj khalifa". The enum is derived from the records,
+// never hardcoded, so a hotel with a "Marina view" works without touching this.
+function viewSlug(viewEn) {
+  return String(viewEn).toLowerCase().replace(/\s*view\s*$/, "").trim();
+}
+
+// Bed types, read off the hotel's OWN wording. The `bed` field says "1
+// extra-large double bed" — it never says king or queen — but the room NAMES
+// do, in both languages ("Zaabeel Room Double Queen" / "غرفة زعبيل بسريرين
+// كوين"). Calling an extra-large double a "king" would be us deciding that, so
+// only what the record actually spells out counts.
+const BED_TYPES = {
+  king: [/\bking\b/i, /كينج/],
+  queen: [/\bqueen\b/i, /كوين/],
+  twin: [/\btwin\b/i, /توين/],
+  single: [/\bsingle bed/i, /سرير مفرد/],
+};
+
+function bedTypesOf(room) {
+  const hay = [room.name?.en, room.name?.ar, room.bed?.en, room.bed?.ar].filter(Boolean).join(" ");
+  return Object.keys(BED_TYPES).filter((type) => BED_TYPES[type].some((re) => re.test(hay)));
+}
+
+// Rate-level requirements the room qualified on. `roomMatchesFilter` only asks
+// whether SOME rate satisfies them, so the card must show that rate — quoting
+// rate 0 under "6 room types match — no prepayment" would put a "Pay in advance"
+// price and tag on the answer to the opposite question.
+const RATE_TESTS = {
+  refundable: (rate, lang) => isRefundableRate(rate, lang),
+  breakfast: (rate) => rateHasTag(rate, /breakfast/i),
+  prepayment: (rate) => rateHasTag(rate, /no prepayment/i),
+};
+
+function qualifyingRates(room, filter, lang) {
+  const rates = room.rates || [];
+  const tests = (Array.isArray(filter) ? filter : filter ? [filter] : [])
+    .map((f) => RATE_TESTS[criterionId(f)])
+    .filter(Boolean);
+  if (!tests.length) return rates;
+  const ok = rates.filter((rate) => tests.every((fn) => fn(rate, lang)));
+  return ok.length ? ok : rates;
+}
+
+function rateMatchingFilter(room, filter, lang) {
+  return qualifyingRates(room, filter, lang)[0];
+}
+
+// "Cheapest room with a king bed" — a superlative, not another filter: it ranks
+// what is left after filtering and keeps one. Compared on the RAW rate price;
+// a picked date scales every rate by the same ratio, so the ordering — and
+// therefore the winner — is identical either way.
+function cheapestMatching(h, rooms, filter, lang) {
+  const priced = rooms.map((room) => {
+    const rate = qualifyingRates(room, filter, lang).reduce((min, r) => (r.price < min.price ? r : min));
+    return { room, rate };
+  });
+  return priced.reduce((min, cur) => (cur.rate.price < min.rate.price ? cur : min));
+}
+
+// Superlatives that mean "narrow this to one". Deliberately only the cheap
+// direction — nobody asks a booking assistant for the most expensive room.
+const CHEAPEST_PHRASES = [
+  "cheapest", "least expensive", "lowest price", "lowest rate", "best price", "most affordable",
+  "ارخص", "اقل سعر", "اقل الاسعار", "افضل سعر",
+];
+
+function detectCheapest(query) {
+  if (!query) return false;
+  const q = normalizeAr(query.toLowerCase());
+  return CHEAPEST_PHRASES.some((p) => kwHit(q, p));
+}
+
+// `filter` takes a single id or a list. A list is an AND: "connecting rooms
+// with a view" has to satisfy both, not either.
 function roomsMatching(h, filter, lang) {
-  if (filter === "view") return h.rooms.filter((r) => !/city/i.test(r.view.en));
-  if (filter === "connecting") return h.rooms.filter((r) => r.connecting);
-  return h.rooms;
+  if (!filter) return h.rooms;
+  const filters = Array.isArray(filter) ? filter : [filter];
+  return h.rooms.filter((room) => filters.every((f) => roomMatchesFilter(room, f, lang)));
+}
+
+// Requirement phrases. Adjectival rather than verb phrases: they render as a
+// list after an em dash, so nothing has to agree with the room count and a
+// further requirement can be added without the sentence collapsing.
+const ROOM_CRITERIA = {
+  connecting: { en: "connecting", ar: "متصلة" },
+  view: { en: "with a named view", ar: "بإطلالة محددة" },
+  refundable: { en: "with free cancellation", ar: "بإلغاء مجاني" },
+  bed: { en: "by bed type", ar: "حسب نوع السرير" },
+  breakfast: { en: "with breakfast", ar: "مع الإفطار" },
+  prepayment: { en: "no prepayment", ar: "بدون دفع مسبق" },
+  sleeps: { en: "sleeps", ar: "يتسع لـ" },
+};
+
+// Deliberately narrow — NOT the intents' own keyword lists. cheapest_refundable
+// carries "cheapest room", which would read "cheapest room with a view" as a
+// refundable requirement it never was.
+const CRITERIA_KEYWORDS = {
+  connecting: ["connecting", "adjoining", "interconnect", "two rooms", "rooms together", "adjacent", "متصلة", "متجاورة", "غرفتين"],
+  view: ["with a view", "a view", "view", "scenic", "overlooking", "اطلالة", "منظر", "بإطلالة", "تطل"],
+  refundable: ["refundable", "free cancellation", "cancellation", "cancel", "قابل للاسترداد", "الغاء مجاني", "إلغاء مجاني", "الاسترداد"],
+  bed: ["bed", "beds", "king", "queen", "twin", "سرير", "سريرين", "اسرة", "كينج", "كوين", "توين"],
+  breakfast: ["breakfast", "half board", "board basis", "افطار", "إفطار", "فطور"],
+  prepayment: ["no prepayment", "without prepayment", "pay later", "pay at the hotel", "بدون دفع مسبق", "الدفع لاحقا", "ادفع لاحقا"],
+};
+
+// The intent that owns each requirement on its own, so a single unvalued
+// criterion gets that intent's hand-written copy rather than a generated one.
+const CRITERION_INTENT = {
+  view: "rooms_view", connecting: "rooms_connecting",
+  refundable: "cancellation", breakfast: "breakfast",
+};
+
+// Phrases that INVERT a requirement, keyed by the requirement they invert.
+// A flat matcher cannot represent "not X", so rather than confidently answering
+// the opposite of what was asked, a negated requirement is dropped from the
+// slots AND blocks the intent that owns it (see `negatedIntents`) — the query
+// lands on the soft redirect, which also logs it as a real miss.
+// "no prepayment" is deliberately absent: that is a positive requirement.
+const NEGATED_PHRASES = {
+  view: ["without a view", "without view", "no view", "not a view", "بدون اطلالة", "بدون إطلالة", "بدون منظر"],
+  breakfast: ["without breakfast", "no breakfast", "بدون افطار", "بدون إفطار", "بدون فطور"],
+  connecting: ["not connecting", "no connecting", "without connecting", "غير متصلة", "بدون غرف متصلة"],
+  refundable: ["non refundable", "non-refundable", "not refundable", "غير قابل للاسترداد", "بدون الغاء مجاني"],
+};
+
+// Which requirements a query explicitly asks NOT to have.
+function detectNegatedCriteria(query) {
+  if (!query) return [];
+  const q = normalizeAr(query.toLowerCase());
+  return Object.keys(NEGATED_PHRASES).filter((id) => NEGATED_PHRASES[id].some((p) => q.includes(normalizeAr(p))));
+}
+
+// The intents a negated query must NOT be routed to. Blocking is narrow on
+// purpose: "a non-refundable room with a sea view" still answers the view part.
+function negatedIntents(query) {
+  return detectNegatedCriteria(query).map((id) => CRITERION_INTENT[id]).filter(Boolean);
+}
+
+// The view enum, derived from the records rather than hardcoded — a hotel with
+// a "Marina view" starts matching without any change here.
+// Each value gets tokens from both languages: the full label, and the label
+// minus the generic word ("Sea view" -> "sea"; "إطلالة على القناة" -> "القناة").
+function viewValueTokens() {
+  const out = {};
+  for (const h of HOTELS) {
+    for (const room of h.rooms || []) {
+      const slug = viewSlug(room.view.en);
+      if (out[slug]) continue;
+      const ar = room.view.ar || "";
+      out[slug] = [
+        room.view.en.toLowerCase(),
+        slug,
+        ar,
+        ar.replace(/^\s*إطلالة\s*(على)?\s*/, "").trim(),
+      ].filter(Boolean);
+    }
+  }
+  return out;
+}
+
+// Which room requirements a free-text query stacks, and with what values.
+function detectRoomCriteria(query) {
+  if (!query) return [];
+  const q = normalizeAr(query.toLowerCase());
+  const negated = detectNegatedCriteria(query);
+
+  const found = [];
+  for (const id of Object.keys(CRITERIA_KEYWORDS)) {
+    if (negated.includes(id)) continue;
+    if (CRITERIA_KEYWORDS[id].some((k) => kwHit(q, k))) found.push({ id });
+  }
+
+  // A view NAME is only looked for once the view criterion has fired, so a
+  // stray "city" or "canal" elsewhere in a sentence cannot invent a filter.
+  const view = found.find((c) => c.id === "view");
+  if (view) {
+    const tokens = viewValueTokens();
+    for (const slug of Object.keys(tokens)) {
+      if (tokens[slug].some((tok) => kwHit(q, tok))) { view.value = slug; break; }
+    }
+  }
+
+  // Same rule for bed type. Without a type ("what beds are there?") the
+  // criterion filters nothing — every room has a bed — so it is dropped rather
+  // than left to match everything and pad the requirement list.
+  const bed = found.find((c) => c.id === "bed");
+  if (bed) {
+    for (const type of Object.keys(BED_TYPES)) {
+      if (CRITERIA_KEYWORDS.bed.some((k) => BED_TYPES[type].some((re) => re.test(k)) && kwHit(q, k))) { bed.value = type; break; }
+    }
+    if (bed.value === undefined) found.splice(found.indexOf(bed), 1);
+  }
+
+  // Occupancy: "sleeps 4", "for 4 people", "4 guests", "٤ أشخاص".
+  const cap = q.match(/(?:sleeps?|fits?|for)\s+(\d)\b/) ||
+              q.match(/(\d)\s*(?:people|persons|guests|adults|pax|اشخاص|ضيوف|بالغين|افراد)/);
+  if (cap) found.push({ id: "sleeps", value: Number(cap[1]) });
+
+  return found;
+}
+
+// Reply for a query that stacked requirements. Answering with one filter
+// silently dropped the other, so the list showed rooms that failed the
+// requirement the guest had actually typed.
+// Renders one requirement as a phrase, using the hotel's OWN wording for a
+// valued slot — "with a Sea view", not "with a sea view" reconstructed from the
+// slug, so the phrase always matches what the room cards say.
+function criterionPhrase(h, c, lang) {
+  const id = criterionId(c), value = criterionValue(c);
+  if (id === "view" && value !== undefined) {
+    // Looks past this hotel: the no-match sentence still has to name the view
+    // the guest asked for, and only a hotel that HAS it carries the label.
+    const rooms = [h, ...HOTELS].flatMap((x) => x.rooms || []);
+    const room = rooms.find((r) => viewSlug(r.view.en) === value);
+    const label = room ? room.view[lang] : value;
+    return lang === "ar" ? label : `with a ${label.replace(/\s*view\s*$/i, "")} view`;
+  }
+  if (id === "sleeps" && value !== undefined) {
+    return lang === "ar" ? `يتسع لـ${arNum(value)} أشخاص` : `${ROOM_CRITERIA.sleeps.en} ${value}`;
+  }
+  if (id === "bed" && value !== undefined) {
+    const ar = { king: "سرير كينج", queen: "سرير كوين", twin: "سريران منفصلان", single: "سرير مفرد" };
+    return lang === "ar" ? (ar[value] || value) : `with a ${value} bed`;
+  }
+  return (ROOM_CRITERIA[id] && ROOM_CRITERIA[id][lang]) || id;
+}
+
+// Can this hotel's record even answer the requirement? Occupancy and bed type
+// are only recorded for the deep hotels, and "No room type matches — sleeps 4"
+// would read as *this hotel has no such room* when the truth is we don't know.
+function criterionAnswerable(h, c) {
+  const id = criterionId(c);
+  if (id === "sleeps") return (h.rooms || []).some((r) => typeof r.sleeps === "number");
+  if (id === "bed") return (h.rooms || []).some((r) => bedTypesOf(r).length);
+  return true;
+}
+
+// One caveat sentence per requirement the record cannot speak to.
+const UNANSWERABLE_NOTE = {
+  sleeps: { en: "Room capacity isn't on file here.", ar: "عدد النزلاء لكل غرفة غير مسجّل هنا." },
+  bed: { en: "Bed type isn't on file here.", ar: "نوع السرير غير مسجّل هنا." },
+};
+
+function combinedRoomsAnswer(h, lang, criteria, opts = {}) {
+  const usable = criteria.filter((c) => criterionAnswerable(h, c));
+  const dropped = criteria.filter((c) => !criterionAnswerable(h, c));
+  const sep = lang === "ar" ? "، " : ", ";
+  const list = usable.map((c) => criterionPhrase(h, c, lang)).join(sep);
+  // Stated, not swallowed — the guest asked for it and the filter ignored it.
+  const caveat = dropped
+    .map((c) => UNANSWERABLE_NOTE[criterionId(c)])
+    .filter(Boolean)
+    .map((note) => " " + note[lang])
+    .join("");
+
+  if (!usable.length) {
+    return {
+      intent: "rooms_combined", theme: "rooms", kind: "roomlist", source: "record",
+      text: lang === "ar" ? `${caveat.trim()} إليك كل أنواع الغرف.` : `${caveat.trim()} Here are all the room types.`,
+      widget: {},
+    };
+  }
+  const matched = roomsMatching(h, usable, lang);
+  const n = matched.length;
+
+  if (!n) {
+    return {
+      intent: "rooms_combined", theme: "rooms", kind: null, source: "record",
+      text: lang === "ar" ? `لا توجد غرفة مطابقة — ${list}.${caveat}` : `No room type matches — ${list}.${caveat}`,
+      widget: {},
+    };
+  }
+  // "Cheapest room with a king bed" asked for ONE room, so the list is ranked
+  // down to one and the sentence says how many it beat. `rank` rides on the
+  // widget so the renderer narrows identically off the same filter.
+  const total = h.rooms.length;
+  if (opts.cheapest && n > 1) {
+    return {
+      intent: "rooms_combined", theme: "rooms", kind: "roomlist", source: "record",
+      text: lang === "ar"
+        ? `الأرخص من بين ${arNum(n)} أنواع غرف مطابقة — ${list}.${caveat}`
+        : `The cheapest of ${n} room types that match — ${list}.${caveat}`,
+      widget: { filter: usable, rank: "cheapest", label: { en: list, ar: list } },
+    };
+  }
+  // A single match carries the denominator itself and drops "tap to compare" —
+  // the widget shows the full card, so there is nothing to tap and nothing to
+  // compare it against.
+  return {
+    intent: "rooms_combined", theme: "rooms", kind: "roomlist", source: "record",
+    text: lang === "ar"
+      ? n === 1
+        ? `نوع واحد من أصل ${arNum(total)} مطابق — ${list}.${caveat}`
+        : `${arNum(n)} من أنواع الغرف مطابقة — ${list}.${caveat} اضغط للمقارنة.`
+      : n === 1
+        ? `1 of ${total} room types matches — ${list}.${caveat}`
+        : `${n} room types match — ${list}.${caveat} Tap to compare.`,
+    widget: { filter: usable, label: { en: list, ar: list } },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -639,7 +982,7 @@ const INTENTS = [
   // ---- REVIEWS ----
   {
     id: "reviews", theme: "reviews",
-    kw: ["review", "rating", "score", "overall", "guests say", "good hotel", "worth it"],
+    kw: ["review", "rating", "score", "overall", "guests say", "good hotel", "worth it", "تقييم", "تقييمات", "اراء الضيوف", "رأي الضيوف", "تجربة الضيوف", "كم التقييم"],
     answer: (h, lang) => ({
       kind: "reviews", source: "reviews",
       text: lang === "ar" ? `حصل ${h.name.ar} على ${h.rating} (${h.ratingWord.ar}) من ${h.basedOn} تقييماً — الأقوى في ${catAr(topCategory(h))}.` : `${h.name.en} scores ${h.rating} (${h.ratingWord.en}) from ${h.basedOn} reviews — strongest on ${topCategory(h)}.`,
@@ -648,7 +991,7 @@ const INTENTS = [
     deeper: ["cat_clean", "cat_service", "quiet", "family"],
   },
   {
-    id: "cat_clean", theme: "reviews", kw: ["clean", "cleanliness", "hygiene", "spotless", "housekeeping"],
+    id: "cat_clean", theme: "reviews", kw: ["clean", "cleanliness", "hygiene", "spotless", "housekeeping", "نظافة", "نظيف", "تنظيف"],
     answer: (h, lang) => ({
       kind: "reviews", source: "reviews",
       text: lang === "ar" ? `النظافة ${h.ratingBreakdown.cleanliness} — يخصّ الضيوف الغرف النظيفة تماماً بالذكر.` : `Cleanliness scores ${h.ratingBreakdown.cleanliness} — guests single out spotless rooms.`,
@@ -657,7 +1000,7 @@ const INTENTS = [
     deeper: ["cat_service", "quiet"],
   },
   {
-    id: "cat_service", theme: "reviews", kw: ["service", "staff", "reception", "helpful staff"],
+    id: "cat_service", theme: "reviews", kw: ["service", "staff", "reception", "helpful staff", "خدمة", "الموظفين", "الاستقبال", "طاقم العمل"],
     answer: (h, lang) => ({
       kind: "reviews", source: "reviews",
       text: lang === "ar" ? `الخدمة ${h.ratingBreakdown.service} — يُذكر الطاقم في كل تقييم تقريباً.` : `Service scores ${h.ratingBreakdown.service} — staff come up in almost every review.`,
@@ -666,7 +1009,7 @@ const INTENTS = [
     deeper: ["cat_clean", "quiet"],
   },
   {
-    id: "quiet", theme: "reviews", kw: ["quiet", "noise", "noisy", "calm", "peaceful", "vibe", "atmosphere", "lively"],
+    id: "quiet", theme: "reviews", kw: ["quiet", "noise", "noisy", "calm", "peaceful", "vibe", "atmosphere", "lively", "هادئ", "هدوء", "ضجيج", "ازعاج", "صاخب", "جو الفندق", "اجواء"],
     answer: (h, lang) => ({
       kind: "reviews", source: "reviews",
       text: lang === "ar" ? "يصفه الضيوف بالهادئ والمناسب للأعمال أكثر من كونه مكاناً صاخباً — ولا يوجد تقييم منفصل للضوضاء." : "Guests describe it as calm and business-leaning rather than a party scene — noise isn't separately rated.",
@@ -675,7 +1018,7 @@ const INTENTS = [
     deeper: ["family", "cat_service"],
   },
   {
-    id: "family", theme: "reviews", kw: ["family", "families", "kid", "kids", "children friendly", "toddler"],
+    id: "family", theme: "reviews", kw: ["family", "families", "kid", "kids", "children friendly", "toddler", "عائلي", "عائلات", "اطفال", "طفل", "للعائلة"],
     answer: (h, lang) => ({
       kind: "muslim", source: "reviews",
       text: lang === "ar" ? "مناسب لإقامة عائلية — هذه الصورة الصريحة، بما في ذلك ما يجب أخذه في الحسبان." : "Good for a family stay — here's the honest picture, including what to weigh up.",
@@ -687,7 +1030,7 @@ const INTENTS = [
   // ---- LOCATION ----
   {
     id: "location", theme: "location",
-    kw: ["location", "where", "area", "neighbourhood", "neighborhood", "nearby", "near", "surroundings", "far"],
+    kw: ["location", "where", "area", "neighbourhood", "neighborhood", "nearby", "near", "surroundings", "far", "موقع", "وين الفندق", "اين يقع", "المنطقة", "قريب", "حول الفندق", "بعيد", "يقع"],
     answer: (h, lang) => {
       const first = h.landmarks[0];
       return {
@@ -701,7 +1044,7 @@ const INTENTS = [
     deeper: ["mall", "airport", "dining_nearby"],
   },
   {
-    id: "mall", theme: "location", kw: ["mall", "shopping", "shops", "souk"],
+    id: "mall", theme: "location", kw: ["mall", "shopping", "shops", "souk", "مول", "تسوق", "اسواق", "مركز تجاري", "سوق"],
     answer: (h, lang) => {
       const lm = nearestByTag(h, "Shopping");
       return {
@@ -718,7 +1061,7 @@ const INTENTS = [
     deeper: ["airport", "dining_nearby"],
   },
   {
-    id: "airport", theme: "location", kw: ["airport", "dxb", "flight", "transfer", "terminal"],
+    id: "airport", theme: "location", kw: ["airport", "dxb", "flight", "transfer", "terminal", "مطار", "رحلة الطيران", "توصيل من المطار"],
     answer: (h, lang) => {
       const air = (h.landmarks || []).find((lm) => /airport/i.test(lm.name.en));
       const metro = nearestByTag(h, "Transport");
@@ -736,7 +1079,7 @@ const INTENTS = [
     deeper: ["mall", "dining_nearby"],
   },
   {
-    id: "dining_nearby", theme: "location", kw: ["eat nearby", "restaurants nearby", "food nearby", "cafe", "dine out", "eat out"],
+    id: "dining_nearby", theme: "location", kw: ["eat nearby", "restaurants nearby", "food nearby", "cafe", "dine out", "eat out", "مطاعم قريبة", "اكل قريب", "مقاهي", "كافيه", "مطاعم بالجوار"],
     answer: (h, lang) => {
       const spots = (h.landmarks || []).filter((lm) => lm.tag.en === "Dining");
       return {
@@ -756,22 +1099,30 @@ const INTENTS = [
 
   // ---- ROOMS / PRICING ----
   {
-    id: "book", theme: "rooms", kw: ["book", "reserve", "room", "rooms", "available", "availability", "suite"],
+    id: "book", theme: "rooms", kw: ["book", "reserve", "room", "rooms", "available", "availability", "suite", "احجز", "حجز", "غرفة", "غرف", "جناح", "اجنحة", "متاح", "توفر"],
     answer: (h, lang) => ({
       kind: "roomlist", source: "record",
-      text: lang === "ar" ? `لـ ${h.nights} ليالٍ — اضغط أي غرفة لمعرفة الأسرّة والسعة وسياسة الإلغاء.` : `For ${h.nights} nights — tap any room for beds, occupancy and cancellation.`,
+      // "Tap any room" only makes sense against a list — a one-room hotel gets
+      // the full card, with the beds and cancellation already on it.
+      text: h.rooms.length === 1
+        ? (lang === "ar" ? `لـ ${h.nights} ليالٍ — هذا هو نوع الغرفة الوحيد المتاح.` : `For ${h.nights} nights — this is the only room type available.`)
+        : (lang === "ar" ? `لـ ${h.nights} ليالٍ — اضغط أي غرفة لمعرفة الأسرّة والسعة وسياسة الإلغاء.` : `For ${h.nights} nights — tap any room for beds, occupancy and cancellation.`),
       widget: { filter: "all", label: null },
     }),
     deeper: ["rooms_view", "rooms_connecting", "cheapest_refundable", "price"],
   },
   {
     id: "rooms_view", theme: "rooms",
-    kw: ["room with a view", "rooms with a view", "with a view", "view room", "sea view", "burj khalifa view", "skyline view", "best view", "scenic"],
+    kw: ["room with a view", "rooms with a view", "with a view", "view room", "sea view", "burj khalifa view", "skyline view", "best view", "scenic", "غرفة بمنظر", "اطلالة", "منظر", "غرفة باطلالة", "اطلالة على برج خليفة"],
     answer: (h, lang) => {
       const n = roomsMatching(h, "view", lang).length;
       return {
         kind: "roomlist", source: "record",
-        text: lang === "ar" ? (n ? `${n} أنواع غرف بإطلالة محددة — اضغط للمقارنة.` : "كل الغرف هنا بإطلالة على المدينة.") : (n ? `${n} room types come with a named view — tap to compare.` : "Every room here is a city view."),
+        // One match renders as a full card, so it neither reads as a plural nor
+        // invites a tap that does nothing.
+        text: lang === "ar"
+          ? (!n ? "كل الغرف هنا بإطلالة على المدينة." : n === 1 ? "نوع غرفة واحد بإطلالة محددة." : `${n} أنواع غرف بإطلالة محددة — اضغط للمقارنة.`)
+          : (!n ? "Every room here is a city view." : n === 1 ? "One room type comes with a named view." : `${n} room types come with a named view — tap to compare.`),
         widget: { filter: "view", label: { en: "with a view", ar: "بإطلالة" } },
       };
     },
@@ -779,7 +1130,7 @@ const INTENTS = [
   },
   {
     id: "rooms_connecting", theme: "rooms",
-    kw: ["connecting", "adjoining", "interconnect", "family room", "family rooms", "two rooms", "rooms together", "adjacent room"],
+    kw: ["connecting", "adjoining", "interconnect", "family room", "family rooms", "two rooms", "rooms together", "adjacent room", "غرف متصلة", "غرفتين متصلة", "غرف متجاورة", "متجاورة", "غرفتين"],
     answer: (h, lang) => {
       const n = roomsMatching(h, "connecting", lang).length;
       return {
@@ -791,7 +1142,7 @@ const INTENTS = [
     deeper: ["rooms_view", "children"],
   },
   {
-    id: "price", theme: "rooms", kw: ["price", "cost", "how much", "total", "expensive", "cheap", "pay for", "fees"],
+    id: "price", theme: "rooms", kw: ["price", "cost", "how much", "total", "expensive", "cheap", "pay for", "fees", "سعر", "كم يكلف", "التكلفة", "غالي", "رخيص", "المجموع", "كم السعر", "الرسوم"],
     answer: (h, lang) => ({
       kind: "rooms", source: "record",
       text: lang === "ar" ? "هذا التفصيل الكامل لتواريخك — يشمل الليالي والتأمين ورسوم السياحة." : "Here's the full breakdown for your dates — nights, deposit and tourism fee included.",
@@ -800,7 +1151,7 @@ const INTENTS = [
     deeper: ["cheaper_dates", "payment", "cancellation"],
   },
   {
-    id: "cheapest_refundable", theme: "rooms", kw: ["cheapest refundable", "cheapest room", "lowest price", "refundable"],
+    id: "cheapest_refundable", theme: "rooms", kw: ["cheapest refundable", "cheapest room", "lowest price", "refundable", "ارخص غرفة", "اقل سعر", "قابل للاسترداد", "ارخص سعر"],
     answer: (h, lang) => {
       const c = cheapestRefundable(h, lang);
       return {
@@ -812,15 +1163,37 @@ const INTENTS = [
     deeper: ["cancellation", "breakfast"],
   },
   {
-    id: "cancellation", theme: "rooms", kw: ["cancel", "cancellation", "refund policy", "free cancellation"],
-    answer: (h, lang) => ({
-      kind: null, source: "record",
-      text: lang === "ar" ? "معظم الأسعار هنا تشمل إلغاءً مجانياً حتى تاريخ محدد — ابحث عن وسم «إلغاء مجاني» على كل سعر." : "Most rates here include free cancellation up to a set date — look for the “Free cancellation” tag on each rate.",
-    }),
+    id: "cancellation", theme: "rooms", kw: ["cancel", "cancellation", "refund policy", "free cancellation", "الغاء", "الاسترداد", "سياسة الاسترداد", "استرجاع المبلغ", "سياسة الالغاء", "الغاء مجاني"],
+    // Answers with the rooms, not just the policy. "show rooms with free
+    // cancellation" routes here (this intent sits above rooms_view in PRIORITY),
+    // and a text-only reply left the actual ask — show me the rooms —
+    // unanswered. The list is filtered to rooms that really do carry a
+    // refundable rate rather than asserting "most rates".
+    answer: (h, lang) => {
+      const n = roomsMatching(h, "refundable", lang).length;
+      // No widget when nothing matches: the roomlist would render its own
+      // "no rooms match" note directly under a sentence that already said so.
+      if (!n) {
+        return {
+          kind: null, source: "record",
+          text: lang === "ar" ? "لا يوجد سعر قابل للإلغاء المجاني على هذه التواريخ." : "No rate on these dates carries free cancellation.",
+        };
+      }
+      const en = n === 1
+        ? "1 room type includes free cancellation up to a set date — look for the “Free cancellation” tag on the rate."
+        : `${n} room types include free cancellation up to a set date — look for the “Free cancellation” tag on the rate.`;
+      return {
+        kind: "roomlist", source: "record",
+        text: lang === "ar"
+          ? `${arNum(n)} من أنواع الغرف تشمل إلغاءً مجانياً حتى تاريخ محدد — ابحث عن وسم «إلغاء مجاني» على السعر.`
+          : en,
+        widget: { filter: "refundable", label: { en: "free cancellation", ar: "إلغاء مجاني" } },
+      };
+    },
     deeper: ["breakfast", "cheapest_refundable"],
   },
   {
-    id: "breakfast", theme: "rooms", kw: ["breakfast", "half board", "meal plan", "board basis"],
+    id: "breakfast", theme: "rooms", kw: ["breakfast", "half board", "meal plan", "board basis", "فطور", "افطار", "نصف اقامة", "وجبات"],
     answer: (h, lang) => ({
       kind: null, source: "record",
       text: lang === "ar" ? "الإفطار مشمول في كل الأسعار المعروضة لهذه التواريخ — وكل سعر يذكر ذلك صريحاً." : "Breakfast is included on every rate currently offered for these dates — each rate lists it explicitly.",
@@ -828,7 +1201,7 @@ const INTENTS = [
     deeper: ["cancellation", "dining_onsite"],
   },
   {
-    id: "cheaper_dates", theme: "rooms", kw: ["cheaper date", "cheaper dates", "other dates", "different dates", "flexible dates", "cheaper price"],
+    id: "cheaper_dates", theme: "rooms", kw: ["cheaper date", "cheaper dates", "other dates", "different dates", "flexible dates", "cheaper price", "تواريخ ارخص", "تواريخ اخرى", "تاريخ اخر", "مواعيد ارخص", "تواريخ مرنة"],
     answer: (h, lang) => ({
       kind: "cheaper_dates", source: "indicative",
       text: lang === "ar" ? "تواريخ قريبة أرخص من تواريخك — نفس نوع الغرفة." : "A couple of nearby dates come in cheaper than yours — same room type.",
@@ -837,7 +1210,7 @@ const INTENTS = [
     deeper: ["price"],
   },
   {
-    id: "payment", theme: "rooms", kw: ["installment", "instalment", "tabby", "tamara", "mada", "apple pay", "pay later", "split payment"],
+    id: "payment", theme: "rooms", kw: ["installment", "instalment", "tabby", "tamara", "mada", "apple pay", "pay later", "split payment", "تقسيط", "اقساط", "تابي", "تمارا", "مدى", "ابل باي", "الدفع لاحقا", "تقسيم الدفع"],
     answer: (h, lang) => ({
       kind: null, source: "record",
       text: lang === "ar"
@@ -850,7 +1223,7 @@ const INTENTS = [
   // ---- PRACTICAL (tangent-eligible theme; see HANDOFF item 14C) ----
   {
     id: "checkin", theme: "practical",
-    kw: ["check-in", "check in", "checkin", "check-out", "check out", "checkout", "what time", "arrival time", "early arrival"],
+    kw: ["check-in", "check in", "checkin", "check-out", "check out", "checkout", "what time", "arrival time", "early arrival", "تسجيل الوصول", "تسجيل المغادرة", "وقت الوصول", "وقت المغادرة", "وقت الدخول", "وقت الخروج", "متى الوصول"],
     answer: (h, lang) => ({
       kind: "kv", source: "record",
       text: lang === "ar"
@@ -869,7 +1242,7 @@ const INTENTS = [
   },
   {
     id: "children", theme: "practical",
-    kw: ["child policy", "children policy", "kids policy", "child age", "children allowed", "cot", "crib", "extra bed", "infant"],
+    kw: ["child policy", "children policy", "kids policy", "child age", "children allowed", "cot", "crib", "extra bed", "infant", "سياسة الاطفال", "عمر الطفل", "سرير اضافي", "مهد", "سرير اطفال"],
     answer: (h, lang) => ({
       kind: "kv", source: "record",
       text: lang === "ar" ? "الأطفال الأصغر سناً مغطّون جيداً هنا." : "Younger children are well covered here.",
@@ -886,7 +1259,7 @@ const INTENTS = [
   },
   {
     id: "policies", theme: "practical",
-    kw: ["policy", "policies", "rules", "house rules", "pet", "pets", "smoking", "deposit", "id required"],
+    kw: ["policy", "policies", "rules", "house rules", "pet", "pets", "smoking", "deposit", "id required", "سياسة", "قواعد الفندق", "حيوانات", "التدخين", "تدخين", "وديعة", "تأمين", "الهوية"],
     answer: (h, lang) => ({
       kind: "kv", source: "record",
       text: lang === "ar" ? "أهم السياسات لإقامتك:" : "The key policies for your stay:",
@@ -905,16 +1278,19 @@ const INTENTS = [
 
   // ---- AMENITIES ----
   {
-    id: "amenities", theme: "amenities", kw: ["amenit", "facilit", "wifi", "wi-fi", "parking", "what's there", "whats there"],
+    id: "amenities", theme: "amenities", kw: ["amenit", "facilit", "wifi", "wi-fi", "parking", "what's there", "whats there", "مرافق", "خدمات", "واي فاي", "انترنت", "مواقف", "باركنج", "المرافق المتوفرة"],
     answer: (h, lang) => ({
       kind: "amenities", source: "record",
-      text: lang === "ar" ? "مجهّز جيداً — الأبرز أولاً، ثم البقية." : "Well equipped — the standouts first, then everything else.",
+      // Names the actual standouts instead of promising them. "the standouts
+      // first, then everything else" described the layout of the widget rather
+      // than the hotel, so the sentence carried no information on its own.
+      text: amenityOpener(h, lang),
       widget: { mode: "overview" },
     }),
     deeper: ["pool", "spa", "gym", "dining_onsite"],
   },
   {
-    id: "pool", theme: "amenities", kw: ["pool", "swim", "swimming", "beach"],
+    id: "pool", theme: "amenities", kw: ["pool", "swim", "swimming", "beach", "مسبح", "مسابح", "سباحة", "شاطئ"],
     answer: (h, lang) => ({
       kind: "amenities", source: "record",
       text: lang === "ar" ? "مسبحان، ويشير الضيوف إليهما دائماً كأبرز مزايا الإقامة." : "Two pools, and guests consistently call them out as a stay highlight.",
@@ -923,7 +1299,7 @@ const INTENTS = [
     deeper: ["spa", "gym"],
   },
   {
-    id: "spa", theme: "amenities", kw: ["spa", "wellness", "massage", "hammam"],
+    id: "spa", theme: "amenities", kw: ["spa", "wellness", "massage", "hammam", "سبا", "مساج", "حمام مغربي", "عافية"],
     answer: (h, lang) => ({
       kind: "amenities", source: "record",
       text: lang === "ar" ? "يوجد مركز سبا وعافية كامل داخل الفندق. مواعيد الجلسات غير مسجلة." : "There's a full spa & wellness centre on-site. Treatment hours aren't on file.",
@@ -932,7 +1308,7 @@ const INTENTS = [
     deeper: ["pool", "gym"],
   },
   {
-    id: "gym", theme: "amenities", kw: ["gym", "fitness", "workout", "exercise"],
+    id: "gym", theme: "amenities", kw: ["gym", "fitness", "workout", "exercise", "نادي رياضي", "جيم", "لياقة", "تمارين", "رياضة"],
     answer: (h, lang) => ({
       kind: "amenities", source: "record",
       text: lang === "ar" ? "يتوفر نادٍ رياضي. مواعيد العمل غير مسجلة." : "A fitness centre is available. Opening hours aren't on file.",
@@ -942,22 +1318,58 @@ const INTENTS = [
   },
   {
     id: "dining_onsite", theme: "amenities",
-    kw: ["hotel restaurant", "restaurants in the hotel", "on-site dining", "room service", "dining venue", "cuisine"],
-    answer: (h, lang) => ({
-      kind: "kv", source: "record",
-      text: lang === "ar" ? `يضم ${h.name.ar} عدة مطاعم داخلية:` : `${h.name.en} has several on-site venues:`,
-      widget: {
-        title: { en: "On-site dining", ar: "المطاعم داخل الفندق" },
-        list: loc(h.diningOnSite, lang) || [],
-      },
-    }),
+    // "How is the food?" is a food question, not an on-site-vs-nearby question,
+    // so it answers with both — which is why the bare terms live here and the
+    // explicitly-nearby phrases live on dining_nearby. That only works because
+    // dining_nearby now sits ABOVE dining_onsite in PRIORITY; with the old order
+    // "restaurants nearby" was swallowed whole, which is why bare "restaurant"
+    // was missing and "What kind of restaurants are available" answered with a
+    // room list.
+    kw: ["restaurant", "restaurants", "hotel restaurant", "restaurants in the hotel", "on-site dining", "room service",
+      "dining venue", "cuisine", "how is the food", "the food", "food", "food at the hotel", "dining",
+      "where to eat", "eat here", "good food", "menu",
+      "مطعم", "مطاعم", "مطاعم الفندق", "مطاعم داخل الفندق", "خدمة الغرف", "مأكولات", "مطبخ الفندق",
+      "كيف الطعام", "الطعام", "المطاعم", "الاكل", "وين اكل", "اين اكل"],
+    answer: (h, lang) => {
+      const onSite = loc(h.diningOnSite, lang) || [];
+      const nearby = (h.landmarks || []).filter((lm) => lm.tag.en === "Dining");
+      const nearbyList = nearby.map((s) => `${s.name[lang]} · ${distLabel(s.dist, lang)}`);
+
+      // Say what is actually on file. Claiming venues the record does not have
+      // is the failure mode DECISIONS.md ranks worst, and two of the four
+      // hotels have no dining list at all.
+      let text;
+      if (lang === "ar") {
+        if (!onSite.length && !nearbyList.length) text = "لا توجد تفاصيل مطاعم مسجلة لهذه الإقامة.";
+        else if (!onSite.length) text = `لا توجد مطاعم داخلية مسجلة، لكن ${arNum(nearbyList.length)} من الخيارات القريبة على مسافة مشي:`;
+        else if (!nearbyList.length) text = `${arNum(onSite.length)} من المطاعم داخل الفندق:`;
+        else text = `${arNum(onSite.length)} مطاعم داخل الفندق، و${arNum(nearbyList.length)} خيارات قريبة على مسافة مشي:`;
+      } else {
+        if (!onSite.length && !nearbyList.length) text = "I don't have dining details on file for this stay.";
+        else if (!onSite.length) text = `No on-site venues on file, but ${nearbyList.length} nearby ${nearbyList.length === 1 ? "option is" : "options are"} within a walk:`;
+        else if (!nearbyList.length) text = `${onSite.length} on-site venue${onSite.length === 1 ? "" : "s"}:`;
+        else text = `${onSite.length} on-site venue${onSite.length === 1 ? "" : "s"}, plus ${nearbyList.length} within a walk:`;
+      }
+
+      return {
+        kind: onSite.length || nearbyList.length ? "kv" : null,
+        source: "record",
+        text,
+        widget: {
+          sections: [
+            { title: { en: "On-site dining", ar: "المطاعم داخل الفندق" }, list: onSite },
+            { title: { en: "Nearby, walkable", ar: "قريبة على مسافة مشي" }, list: nearbyList },
+          ],
+        },
+      };
+    },
     deeper: ["breakfast", "halal"],
   },
 
   // ---- MUSLIM FRIENDLY (renamed from "faith"; HANDOFF item 15A) ----
   {
     id: "muslim_fit", theme: "muslim",
-    kw: ["muslim friendly", "muslim", "halal friendly", "conservative", "faith", "islamic"],
+    kw: ["muslim friendly", "muslim", "halal friendly", "conservative", "faith", "islamic", "ملائم للمسلمين", "للمسلمين", "مسلم", "محافظ", "اسلامي"],
     answer: (h, lang) => ({
       kind: "muslim", source: "reviews",
       text: lang === "ar" ? "هل هو ملائم للمسلمين؟ هذه الصورة الصريحة:" : "Is it Muslim friendly? Here's the honest picture:",
@@ -966,25 +1378,35 @@ const INTENTS = [
     deeper: ["halal", "prayer", "vibe"],
   },
   {
-    id: "halal", theme: "muslim", kw: ["halal", "arabic food", "middle eastern", "pork"],
+    id: "halal", theme: "muslim", kw: ["halal", "arabic food", "middle eastern", "pork", "حلال", "طعام حلال", "اكل عربي", "شرق اوسطي", "خنزير"],
     answer: (h, lang) => ({
       kind: null, source: "reviews",
-      text: lang === "ar" ? "يذكر الضيوف خيارات شرق أوسطية ملائمة للحلال داخل الفندق وقريباً منه. لا تتوفر لدي شهادة حلال مسجلة، لذا لا أستطيع تأكيد ذلك تحديداً." : "Guests describe halal-friendly Middle Eastern options on-site and nearby. I don't have a halal certification on file, so I can't confirm that specifically.",
+      // Same call as the qibla sentence: "I don't have a halal certification on
+      // file" is data-availability language, not an answer. The claim that is
+      // actually made — guests *describe* the options as halal-friendly — is
+      // already hedged by attributing it to reviews rather than to the hotel,
+      // which is what keeps this honest.
+      text: lang === "ar" ? "يذكر الضيوف خيارات شرق أوسطية ملائمة للحلال داخل الفندق وقريباً منه." : "Guests describe halal-friendly Middle Eastern options on-site and nearby.",
     }),
     deeper: ["prayer", "dining_onsite"],
   },
   {
-    id: "prayer", theme: "muslim", kw: ["prayer", "musalla", "mosque", "qibla", "pray"],
+    id: "prayer", theme: "muslim", kw: ["prayer", "musalla", "mosque", "qibla", "pray", "صلاة", "مصلى", "مسجد", "القبلة", "اصلي"],
     answer: (h, lang) => ({
       kind: null, source: "record",
+      // The qibla sentence is deliberately gone. "Qibla-in-room isn't on file"
+      // is data-availability language, not an answer — it tells the guest
+      // nothing about the hotel and reads as a system message. The honesty this
+      // answer owes the reader is already carried by "no dedicated prayer room
+      // is mentioned in guest reviews", which is a real finding.
       text: lang === "ar"
-        ? `لا يذكر الضيوف وجود غرفة صلاة مخصصة في هذا الفندق؛ وأقرب مسجد هو ${h.muslim.mosque.name.ar} على بعد ${distLabel(h.muslim.mosque.dist, lang)}. اتجاه القبلة في الغرفة غير مسجل.`
-        : `No dedicated prayer room is mentioned in guest reviews for this property; the nearest mosque is ${h.muslim.mosque.name.en}, ${h.muslim.mosque.dist} away. Qibla-in-room isn't on file.`,
+        ? `لا يذكر الضيوف وجود غرفة صلاة مخصصة في هذا الفندق؛ وأقرب مسجد هو ${h.muslim.mosque.name.ar} على بعد ${distLabel(h.muslim.mosque.dist, lang)}.`
+        : `No dedicated prayer room is mentioned in guest reviews for this property; the nearest mosque is ${h.muslim.mosque.name.en}, ${h.muslim.mosque.dist} away.`,
     }),
     deeper: ["halal", "vibe"],
   },
   {
-    id: "vibe", theme: "muslim", kw: ["bar", "alcohol", "party", "nightlife", "drink", "club"],
+    id: "vibe", theme: "muslim", kw: ["bar", "alcohol", "party", "nightlife", "drink", "club", "خمور", "كحول", "مشروبات كحولية", "حفلات", "نادي ليلي", "سهر"],
     answer: (h, lang) => ({
       kind: null, source: "reviews",
       text: lang === "ar"
@@ -1011,14 +1433,29 @@ function topCategory(h) {
 // (HANDOFF items 1 + 14B): "child policy" must beat `family`, "family rooms"
 // must beat `family`, "room service" must beat `cat_service`, "halal friendly"
 // must beat `halal`, "refund policy" must beat `policies`.
+// Reachable by free text, never offered as a chip.
+//   book  — the advance CTA already points there.
+//   price — "What is the total price?" reads like a system query, and its
+//           answer is a cost breakdown the room cards already price per night.
+const CHIP_SUPPRESSED = new Set(["book", "price"]);
+
 const PRIORITY = [
   "muslim_fit", "halal", "prayer", "vibe",
   "cancellation", "children", "checkin", "policies",
-  "rooms_connecting", "rooms_view", "dining_onsite",
+  "rooms_connecting", "rooms_view",
+  // dining_nearby BEFORE dining_onsite: on-site now owns the bare terms
+  // ("restaurant", "food", "مطاعم"), which are substrings of every nearby
+  // phrase, so nearby has to claim "restaurants nearby" first.
+  // Both stay ABOVE cat_service, which is what keeps "room service" out of the
+  // service-rating answer.
+  "dining_nearby", "dining_onsite",
   "cat_clean", "cat_service", "quiet", "family",
-  "mall", "airport", "dining_nearby", "location",
+  "mall", "airport", "location",
   "cheaper_dates", "cheapest_refundable", "breakfast", "payment", "book", "price",
-  "spa", "pool", "gym", "amenities", "reviews",
+  // pool BEFORE spa: Arabic "سبا" (spa) is a prefix of "سباحة" (swimming), so
+  // with spa first every swimming query routed to the spa. Same class as the
+  // `friendly` keyword bug — caught by audit gate 1, not by review.
+  "pool", "spa", "gym", "amenities", "reviews",
 ];
 
 const INTENT_BY_ID = Object.fromEntries(INTENTS.map((i) => [i.id, i]));
@@ -1087,11 +1524,27 @@ const ADVANCE_LABEL = {
 // Access via cs(key) in app.js.
 const CHAT_STRINGS = {
   swipeMore: { en: "swipe for more", ar: "اسحب للمزيد" },
+  recentReviews: { en: "Recent reviews from guests", ar: "أحدث تقييمات الضيوف" },
   overall: { en: "overall", ar: "إجمالي" },
   minShort: { en: "min", ar: "د" },
   guestsOnLocation: { en: "What guests say about the location", ar: "ما يقوله الضيوف عن الموقع" },
+  // Carries the score in the sentence, so the location rail needs one heading
+  // row instead of a "what guests say" line plus a separate rail title.
+  guestsRatedLocation: { en: "Guests have rated location", ar: "قيّم الضيوف الموقع" },
+  close: { en: "Close", ar: "إغلاق" },
   premium: { en: "Premium", ar: "مميزة" },
   standardAmenities: { en: "Standard amenities", ar: "مرافق أساسية" },
+  // Category names matching the hotel's own Amenities section, keyed by the
+  // `group` field on each standard amenity.
+  amenityGroups: {
+    frontDesk: { en: "Front desk services", ar: "خدمات الاستقبال" },
+    parking: { en: "Parking & transportation", ar: "المواقف والتنقل" },
+    accessibility: { en: "Accessibility", ar: "إمكانية الوصول" },
+    general: { en: "General", ar: "عام" },
+    wellness: { en: "Beauty & wellness", ar: "الجمال والعافية" },
+    family: { en: "Family friendly", ar: "مناسب للعائلات" },
+    dining: { en: "Food & drink", ar: "الطعام والشراب" },
+  },
   whatsHere: { en: "What's here", ar: "ما يتوفر" },
   worthKnowing: { en: "Worth knowing", ar: "جدير بالمعرفة" },
   tapDateToSwitch: { en: "tap a date to switch · prices indicative until checked", ar: "اضغط تاريخاً للتبديل · الأسعار تقديرية حتى التحقق" },
@@ -1111,6 +1564,7 @@ const CHAT_STRINGS = {
   size: { en: "Size", ar: "المساحة" },
   sleeps: { en: "Sleeps", ar: "يستوعب" },
   sleepsInline: { en: "sleeps", ar: "يستوعب" },
+  fitsInline: { en: "fits", ar: "يتسع لـ" },
   connecting: { en: "Connecting", ar: "غرف متصلة" },
   connectingInline: { en: "connecting", ar: "متصلة" },
   cancellation: { en: "Cancellation", ar: "الإلغاء" },
@@ -1140,9 +1594,45 @@ INTENTS.forEach((i) => {
 // "amenities") but false substring hits die — "is the pool heated" used to
 // route to dining_nearby because "eat" sits inside "heated". Priority ordering
 // cannot fix that class of bug; only boundary matching can (HANDOFF item 14A).
+// Arabic has to be normalised before it can be matched, because people type the
+// same word several ways: with or without diacritics, with any of the alef
+// forms, ta-marbuta vs ha, and alef-maqsura vs ya. Without this, "المسبَح" and
+// "المسبح" and "مسبح" are three different strings and only one of them hits.
+function normalizeAr(s) {
+  return s
+    .replace(/[ً-ٰٟ]/g, "")            // harakat / tanween / sukun
+    .replace(/ـ/g, "")                            // tatweel ـ
+    .replace(/[آأإا]/g, "ا")  // آ أ إ ا -> ا
+    .replace(/ى/g, "ي")                      // ى -> ي
+    .replace(/ة/g, "ه")                      // ة -> ه
+    .replace(/ؤ/g, "و");                     // ؤ -> و
+}
+
+const AR_RANGE = "\\u0600-\\u06FF";
+
 function kwHit(q, k) {
-  const e = k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp("(^|[^a-z0-9])" + e).test(q);
+  const nq = normalizeAr(q.toLowerCase());
+  const nk = normalizeAr(k.toLowerCase());
+  const e = nk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  if (new RegExp("[" + AR_RANGE + "]").test(nk)) {
+    // `\b` and `[^a-z0-9]` are ASCII-only, so the English boundary rule treats
+    // every Arabic letter as a boundary — which turns every keyword into a bare
+    // substring match, the exact class of bug that priority ordering cannot fix
+    // (see ENGINEERING-NOTES, the `friendly` keyword).
+    //
+    // So: require a real word boundary, but allow the clitics Arabic writes
+    // joined to the front of a word — the definite article ال, and the
+    // conjunction/preposition letters و ف ب ك ل that can precede it. That makes
+    // "والمسبح" and "بالمسبح" hit "مسبح" while "استحمام" still cannot.
+    //
+    // The `لل` alternative is not redundant: when the preposition ل meets the
+    // article ال, the article's alef is dropped in writing, so "for the
+    // children" is "للاطفال", not "لالاطفال". Without it, every ل-prefixed
+    // definite noun fell through to the soft redirect.
+    return new RegExp("(^|[^" + AR_RANGE + "])(?:[وف]?لل|[وفبكل]?ال|[وفبل])?" + e).test(nq);
+  }
+  return new RegExp("(^|[^a-z0-9])" + e).test(nq);
 }
 
 function matchFreeText(query) {
@@ -1193,6 +1683,42 @@ function topReviewsFor(hotel, topic, count) {
 
 // Distances are authored as either "4.6 km" or "350 m" — parse the unit, or a
 // sub-kilometre walk-up landmark reads as hundreds of kilometres away.
+// Builds the amenities opener from the record so the sentence names what is
+// actually there — "2 swimming pools, spa & wellness centre, 6 restaurants,
+// bar" rather than a generic promise. Comma-joined with no trailing "and":
+// the labels are noun phrases of mixed shape ("Bar", "6 restaurants"), and
+// gluing an article onto them generically reads worse than a plain list.
+// Reads the record directly rather than app.js's amenityItems(), because
+// data.js loads first and audit.js evaluates it on its own.
+// The authored Arabic uses Arabic-Indic digits ("٦ مطاعم", "١٠ سبتمبر"), so a
+// Western-digit count in the same sentence reads as a different voice.
+function arNum(n) {
+  return String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+}
+
+function amenityOpener(h, lang) {
+  const premium = h.amenitiesPremium || [];
+  const standardCount = (h.amenitiesStandard || []).length;
+  const lead = lang === "ar" ? "مجهّز جيداً" : "Well equipped";
+
+  if (!premium.length) {
+    return lang === "ar" ? `${lead} — إليك المرافق المتوفرة.` : `${lead} — here's what the property offers.`;
+  }
+
+  const names = premium.map((a) => {
+    const n = a.label[lang];
+    // Only English needs case-folding; Arabic has no letter case.
+    return lang === "ar" ? n : n.charAt(0).toLowerCase() + n.slice(1);
+  });
+  const list = lang === "ar" ? names.join("، ") : names.join(", ");
+  const tail = standardCount
+    ? lang === "ar"
+      ? ` بالإضافة إلى ${arNum(standardCount)} من المرافق الأساسية.`
+      : ` Plus ${standardCount} standard amenities.`
+    : "";
+  return `${lead} — ${list}.${tail}`;
+}
+
 function distanceKm(distStr) {
   const n = parseFloat(distStr) || 0;
   return /\bm\b/i.test(distStr) && !/km/i.test(distStr) ? n / 1000 : n;
@@ -1212,8 +1738,17 @@ function driveMinutes(distStr) {
 // A rate is refundable only if a tag positively says so. Note the negative
 // lookahead: a naive /refundable/ also matches "Non-refundable", which would
 // wrongly advertise free cancellation on a non-refundable rate.
+// Always tested against the ENGLISH tags, whatever the display language.
+// The regex only knows English, so reading rate.tags.ar made every rate look
+// non-refundable in Arabic — and cheapestRefundable() silently falls back to
+// "all rates" when nothing matches, so an Arabic participant could be told
+// "lowest refundable rate" above a rate that is not refundable. That is the
+// confidently-wrong policy claim DECISIONS.md calls the worst failure mode.
+// The tag arrays are parallel, so the English one is the canonical semantics.
+// `lang` is kept because callers pass it and may need it if the tags diverge.
 function isRefundableRate(rate, lang) {
-  return (rate.tags[lang] || []).some((tg) => /free cancellation|(?<!non-)\brefundable/i.test(tg));
+  const tags = (rate.tags && (rate.tags.en || rate.tags[lang])) || [];
+  return tags.some((tg) => /free cancellation|(?<!non-)\brefundable/i.test(tg));
 }
 
 // Generic amenity icon grid shown on the booking card (icon key resolved in app.js).

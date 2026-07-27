@@ -1,4 +1,7 @@
 :root {
+  /* Matches the production build's own default easing, read from
+     mirror/assets/index-Cth6RUGg.css (--default-transition-timing-function). */
+  --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Colors below are sampled directly from the original deployed build (computed
      styles + Tailwind arbitrary-value classes) — keep these exact if resyncing. */
   --teal-500: #12b0bd;
@@ -67,6 +70,11 @@ body.chat-open {
   left: 0;
   right: 0;
   width: 100%;
+  /* Belt to the overlay's braces: anything that manages to show past the
+     overlay — keyboard accessory strip, rubber-band overscroll, the sliver
+     below a shrunk visual viewport — lands on the chat's own base colour
+     rather than the white page. */
+  background: #07191f;
 }
 body {
   font-family: var(--font-en);
@@ -371,7 +379,10 @@ img { -webkit-user-drag: none; user-select: none; }
   height: 220px; width: 100%; border-radius: var(--radius-md); overflow: hidden;
   position: relative; z-index: 0; background: var(--surface-2);
 }
-.real-map-sm { height: 200px; }
+/* The in-chat map. Shorter than the detail-page map — inside a reply it is
+   orientation, not the main event, and 200px pushed the landmark cards and the
+   review rail below the fold on a phone. */
+.real-map-sm { height: 140px; }
 .map-expand-btn {
   position: absolute; top: 10px; inset-inline-end: 10px; z-index: 5; width: 34px; height: 34px;
   background: var(--surface); box-shadow: var(--shadow);
@@ -473,7 +484,8 @@ img { -webkit-user-drag: none; user-select: none; }
 .date-chip .dc-price { font-weight: 800; font-size: 15px; margin-top: 4px; }
 .date-note { font-size: 11px; color: var(--text-muted); margin: 4px 0 4px; }
 
-.chip-row { display: flex; gap: 8px; overflow-x: auto; margin: 14px 0; }
+.chip-row { display: flex; gap: 8px; overflow-x: auto; margin: 14px 0; scrollbar-width: none; }
+.chip-row::-webkit-scrollbar { display: none; }
 .filter-chip {
   border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
   color: var(--text-muted); font-size: 13px; font-weight: 600; padding: 8px 14px; cursor: pointer;
@@ -610,7 +622,12 @@ img { -webkit-user-drag: none; user-select: none; }
      is actually up. */
   height: 100dvh;
 }
-:root[data-kb="1"] .chat-overlay { height: var(--vvh, 100dvh); }
+/* The overlay itself always stays full height so its dark gradient covers the
+   whole screen. Only the CONTENT is constrained to the keyboard-safe area.
+   Shrinking the overlay instead exposed the page underneath it, which is white
+   in light mode — a white band appeared under the composer whenever the
+   keyboard opened. */
+:root[data-kb="1"] .chat-scroll-wrap { height: var(--vvh, 100%); }
 .chat-scroll-wrap {
   max-width: 600px; margin: 0 auto; width: 100%; height: 100%;
   display: flex; flex-direction: column; overflow: hidden;
@@ -649,6 +666,10 @@ img { -webkit-user-drag: none; user-select: none; }
 .suggestion-row,
 .followup-row {
   display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto;
+  /* Must be explicit. Setting overflow-x alone makes overflow-y compute to
+     `auto`, not `visible`, so the row picked up a 3px vertical scroll from the
+     chips' touch-target bleed and dragged up and down as well as sideways. */
+  overflow-y: hidden;
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
   /* Fade the trailing edge so a cut-off card reads as scrollable, not clipped. */
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
@@ -695,7 +716,10 @@ img { -webkit-user-drag: none; user-select: none; }
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   min-width: 0; flex-shrink: 0; padding: 2px 16px 0;
 }
-.followup-row { align-self: stretch; min-width: 0; padding: 4px 0 0; }
+/* Symmetric vertical padding so the chips' -4px touch-target bleed sits inside
+   the padding box instead of overflowing it (and getting clipped by the
+   overflow-y: hidden above). 4px + 36px pill + 4px = the full 44px target. */
+.followup-row { align-self: stretch; min-width: 0; padding: 4px 0; }
 /* The advance CTA is the same pill as the topic chips, just on its own line —
    a full-width filled button read as a third competing bar above the composer. */
 .followup-advance-row { display: flex; }
@@ -737,43 +761,94 @@ img { -webkit-user-drag: none; user-select: none; }
    set per-word inline via wrapWords()) instead of the whole line popping in
    at once. Kept short so long replies still finish revealing quickly. */
 @keyframes word-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-.ai-text .w { display: inline-block; opacity: 0; animation: word-in 0.22s ease forwards; }
+.ai-text .w { display: inline-block; opacity: 0; animation: word-in 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 
-/* Widget cards fade in with a small stagger after the text, one after
-   another; the follow-up chips (rendered last / lowest in the message)
-   finish the sequence. */
+/* ---- sequential reveal ----------------------------------------------------
+   The reply arrives one section at a time: the text writes out, then the first
+   widget section, then the next, and the follow-up chips close the turn.
+
+   The delays cannot be hardcoded, because the text's duration depends on its
+   word count (45ms per word — see WORD_STEP_MS in app.js). render() measures
+   the latest reply and publishes the finish time as --reveal-base on the chat
+   overlay; everything below is expressed relative to it.
+
+   Sections are the ai-block's own top-level children, so this works for every
+   widget kind without naming any of them — a new widget inherits the cadence
+   for free. Each section publishes its own --sec, which its cards inherit. */
+.chat-overlay { --reveal-base: 0ms; --sec-step: 150ms; }
+
+.chat-msg.ai-block > *:nth-child(2) { --sec: var(--reveal-base); }
+.chat-msg.ai-block > *:nth-child(3) { --sec: calc(var(--reveal-base) + var(--sec-step)); }
+.chat-msg.ai-block > *:nth-child(4) { --sec: calc(var(--reveal-base) + var(--sec-step) * 2); }
+.chat-msg.ai-block > *:nth-child(5) { --sec: calc(var(--reveal-base) + var(--sec-step) * 3); }
+.chat-msg.ai-block > *:nth-child(6) { --sec: calc(var(--reveal-base) + var(--sec-step) * 4); }
+/* Anything past the sixth section lands with the sixth rather than trailing
+   off — a reply that long should not still be assembling itself. */
+.chat-msg.ai-block > *:nth-child(n+7) { --sec: calc(var(--reveal-base) + var(--sec-step) * 4); }
+
 @keyframes chat-card-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .chat-msg.ai-block .chat-card,
 .chat-msg.ai-block .chat-amcard,
 .chat-msg.ai-block .chat-landmark-card,
 .chat-msg.ai-block .real-map-wrap,
 .chat-msg.ai-block .chat-datestrip,
-.chat-msg.ai-block .chat-faithfit-cols {
-  opacity: 0; animation: chat-card-in 0.32s ease forwards;
+.chat-msg.ai-block .chat-faithfit-cols,
+/* Every top-level piece of a reply is a section and must take its turn. These
+   are the ones that are not cards: without them they rendered instantly and
+   appeared *before* the text had finished writing, breaking the sequence they
+   sit inside. Adding a new widget means adding its container here. */
+.chat-msg.ai-block .chat-amsec,
+.chat-msg.ai-block .chat-amrow,
+.chat-msg.ai-block .chat-roomcount,
+.chat-msg.ai-block .chat-roomlist,
+.chat-msg.ai-block .chat-revrail-cap,
+/* The rail's title and chevrons are part of the carousel and must arrive with
+   it. Left out, they painted at t=0 — the heading and arrows appeared before
+   the reply had written its first word, which read as the widget rendering
+   twice. */
+.chat-msg.ai-block .chat-revrail-head,
+/* Direct child only. A single amenity with no photo (gym) renders a bare
+   .chat-amitem as its whole section, but .chat-amitem is also what fills
+   .chat-amrow — animating both would fade the same pixels twice. */
+.chat-msg.ai-block > .chat-amitem {
+  opacity: 0; animation: chat-card-in 0.26s var(--ease-out) forwards;
+  animation-delay: var(--sec, 0ms);
 }
-.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(1) { animation-delay: 0.16s; }
-.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(2) { animation-delay: 0.19s; }
-.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(3) { animation-delay: 0.22s; }
-.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(4) { animation-delay: 0.25s; }
-.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(5) { animation-delay: 0.28s; }
-.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(6) { animation-delay: 0.31s; }
-.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(7) { animation-delay: 0.34s; }
-.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(8) { animation-delay: 0.37s; }
-.chat-msg.ai-block .chat-scorerow > .chat-card:nth-of-type(1) { animation-delay: 0.12s; }
-.chat-msg.ai-block .chat-scorerow > .chat-card:nth-of-type(2) { animation-delay: 0.2s; }
-.chat-msg.ai-block .chat-mergerow > .chat-card { animation-delay: 0.12s; }
-.chat-msg.ai-block .chat-revrail > .chat-card:nth-of-type(1) { animation-delay: 0.22s; }
-.chat-msg.ai-block .chat-revrail > .chat-card:nth-of-type(2) { animation-delay: 0.28s; }
-.chat-msg.ai-block .chat-revrail > .chat-card:nth-of-type(3) { animation-delay: 0.34s; }
-.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(1) { animation-delay: 0.12s; }
-.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(2) { animation-delay: 0.18s; }
-.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(3) { animation-delay: 0.24s; }
-.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(4) { animation-delay: 0.3s; }
-.chat-msg.ai-block .real-map-wrap { animation-delay: 0.12s; }
-.chat-msg.ai-block .chat-datestrip { animation-delay: 0.12s; }
-.chat-msg.ai-block .chat-faithfit-cols { animation-delay: 0.3s; }
 
-.followup-pinned { opacity: 0; animation: chat-card-in 0.3s ease forwards; animation-delay: 0.45s; }
+/* Within a section, a light sweep in reading order — across the row, then down.
+   Small enough that the section still reads as one arrival. */
+.chat-msg.ai-block .chat-scorerow > .chat-card:nth-of-type(2) { animation-delay: calc(var(--sec) + 55ms); }
+.chat-msg.ai-block .chat-revrail > .chat-card:nth-of-type(2) { animation-delay: calc(var(--sec) + 55ms); }
+.chat-msg.ai-block .chat-revrail > .chat-card:nth-of-type(n+3) { animation-delay: calc(var(--sec) + 110ms); }
+.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(2) { animation-delay: calc(var(--sec) + 55ms); }
+.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(3) { animation-delay: calc(var(--sec) + 110ms); }
+.chat-msg.ai-block .chat-amcard-grid > .chat-amcard:nth-of-type(4) { animation-delay: calc(var(--sec) + 165ms); }
+/* .chat-landmark-grid flows in columns over 2 rows, so odd nth is the top row
+   and even is the bottom — delays go by visual position, not source order. */
+.chat-msg.ai-block .chat-landmark-grid > .chat-landmark-card:nth-of-type(2n) { animation-delay: calc(var(--sec) + 55ms); }
+
+/* Nothing already on screen may move. render() replaces #app.innerHTML, so
+   every element is new on every tap and every keyframe restarts — measured at
+   56 animations re-firing on one tap in an 8-message conversation.
+   The gate is the `revealing` class, set by render() only for the turn that was
+   just pushed. Keying off :last-child was not enough: closing the photo viewer,
+   or leaving the chat and coming back, re-renders the same transcript and
+   replayed the newest reply every time. */
+.chat-scroll .chat-msg:not(.revealing),
+.chat-scroll .chat-msg:not(.revealing) * {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+/* Chips close the turn, after the last section. */
+/* Chips wait for the LAST section, not a fixed number of steps — a one-section
+   reply should not sit through four empty beats. render() counts the sections
+   and publishes --reveal-chips. Only animates for a new turn; on any other
+   re-render the bar is simply already there. */
+.followup-bar.revealing {
+  opacity: 0; animation: chat-card-in 0.26s var(--ease-out) forwards;
+  animation-delay: var(--reveal-chips, 0ms);
+}
 .chat-msg.ai.typing .bubble { background: rgba(255,255,255,0.06); display: flex; gap: 5px; align-items: center; padding: 14px 18px; }
 .typing-dot {
   width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.65);
@@ -797,12 +872,51 @@ img { -webkit-user-drag: none; user-select: none; }
   width: 28px; height: 28px; border-radius: 50%; background: var(--teal-600); color: #fff; font-size: 11px;
   font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.chat-review-name { font-weight: 700; font-size: 13px; flex: 1; }
+/* Name and date stack as one attribution block, so the date no longer costs a
+   separate line under the quote. */
+.chat-review-who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.chat-review-name { font-weight: 700; font-size: 13px; }
 .chat-review-score { display: flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; color: #fff; }
 .chat-review-score svg { width: 13px; height: 13px; color: var(--teal-500); }
-.chat-review-text { font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.85); margin: 0 0 6px; }
+/* Clamped to 3 lines so every card in the rail is the same height and the
+   rail stops being the tallest thing in the reply. renderMiniReviewCard already
+   truncates at 130 characters, but that lands anywhere between 2 and 5 lines
+   depending on word lengths — the clamp is what actually squares them up. */
+.chat-review-text {
+  font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.85); margin: 0 0 6px;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden;
+}
 .read-more-btn { background: none; border: none; color: var(--teal-500); font-weight: 700; font-size: 12px; padding: 0; cursor: pointer; font-family: inherit; }
-.chat-review-date { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 6px; }
+.chat-review-date { font-size: 11px; color: rgba(255,255,255,0.4); }
+
+/* ---- review rail: title + swipe affordance ---- */
+.chat-revrail-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 14px 0 8px;
+}
+.chat-revrail-title { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.55); }
+/* The location rail's heading carries the score, so it reads as a sentence and
+   matches the answer prose above the map rather than a small section label. */
+.chat-revrail-title.as-body { font-size: 14px; font-weight: 400; color: #f2f5f6; }
+.chat-revrail-nav { display: flex; gap: 4px; flex-shrink: 0; }
+.chat-revrail-arrow {
+  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.75); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-family: inherit; padding: 0;
+  /* 26px visually, 44px to the finger — same invisible-bleed trick as the
+     follow-up chips, so the pair stays discreet without being a tiny target. */
+  position: relative;
+}
+.chat-revrail-arrow::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+.chat-revrail-arrow svg { width: 13px; height: 13px; }
+/* No chevronLeft in the icon set — mirror chevronRight. In RTL the whole pair
+   mirrors, so `flip` un-mirrors to keep "back" pointing back. */
+.chat-revrail-arrow.flip svg { transform: scaleX(-1); }
+[dir="rtl"] .chat-revrail-arrow svg { transform: scaleX(-1); }
+[dir="rtl"] .chat-revrail-arrow.flip svg { transform: none; }
+.chat-revrail-arrow:active { transform: scale(0.94); }
 .chat-overlay .filter-chip { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.14); color: #f2f5f6; }
 .chat-overlay .followup-chip {
   background: rgba(19,72,81,0.7); border-color: rgba(255,255,255,0.1); color: #cde9ed;
@@ -835,12 +949,51 @@ img { -webkit-user-drag: none; user-select: none; }
    full card width beneath (see renderReviewsWidget's "overall" branch). */
 .chat-scorerow { display: flex; gap: 10px; align-items: stretch; }
 .chat-scorerow > .chat-card { flex: 1; min-width: 0; }
-.chat-revrail-wrap { margin-top: 12px; }
+.chat-revrail-wrap { margin-top: 2px; }
 
-.chat-mergerow { display: flex; gap: 14px; align-items: flex-start; margin-top: 12px; }
-.chat-revrail { display: flex; gap: 10px; overflow-x: auto; flex: 1; min-width: 0; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+/* Emphasis hierarchy inside the reviews answer. The headline score is the thing
+   the user came for, so it gets a teal-tinted surface and a real border; the
+   category breakdown and the review cards step back to supporting evidence.
+   Previously all three sat on the same rgba(255,255,255,0.05) and the eye had
+   nowhere to land. */
+.chat-card.chat-score-hero,
+.chat-revrail .chat-card.chat-score-card {
+  background: linear-gradient(160deg, rgba(18,176,189,0.16), rgba(18,176,189,0.07));
+  border-color: rgba(18,176,189,0.42);
+}
+/* Supporting evidence steps back. Listed after the score rules but with equal
+   or lower specificity on the score selectors' side, so the ordering here
+   matters — .chat-revrail .chat-card would otherwise flatten the score card. */
+.chat-card.chat-score-breakdown,
+.chat-revrail .chat-card:not(.chat-score-card) {
+  background: rgba(255,255,255,0.032);
+  border-color: rgba(255,255,255,0.06);
+}
+
+/* Full-bleed rail: the negative margin cancels .chat-scroll's 16px gutter so the
+   strip spans the whole screen and the next card is cut off at the bezel rather
+   than stopping politely short of it. padding-inline keeps the first card on the
+   gutter and gives a resting gutter at the far end; scroll-padding must match
+   the leading value or scroll-snap aligns the first card to the scrollport edge
+   and eats it (same trap as the starter row).
+   align-items: stretch is what makes the score card and the review cards share
+   one height now that they live in the same scroller. */
+.chat-revrail {
+  display: flex; align-items: stretch; gap: 10px; overflow-x: auto;
+  flex: 1; min-width: 0; padding-bottom: 6px;
+  margin-inline: -16px; padding-inline: 16px;
+  scroll-snap-type: x mandatory; scroll-padding-inline-start: 16px;
+}
 .chat-revrail::-webkit-scrollbar { display: none; }
 .chat-revrail .chat-card { width: 68%; min-width: 200px; max-width: 260px; flex-shrink: 0; scroll-snap-align: start; padding: 12px; }
+/* Narrower than a review card, and the overall pill is pushed to the bottom so
+   the card still reads as composed once stretched to the rail's height. */
+.chat-revrail .chat-score-card {
+  width: 44%; min-width: 150px; max-width: 180px;
+  display: flex; flex-direction: column;
+}
+.chat-revrail .chat-score-card .chat-overall-pill { margin-top: auto; align-self: flex-start; }
+.chat-revrail .chat-score-card .chat-score-word { margin-bottom: 10px; }
 .chat-revrail-cap { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
 .chat-revrail-cap svg { width: 12px; height: 12px; flex-shrink: 0; }
 .chat-overall-pill {
@@ -859,11 +1012,32 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 .chat-am-icon svg { width: 17px; height: 17px; }
 
-/* Standard amenities scroll horizontally instead of wrapping, so the full
-   list stays reachable without pushing the card taller. */
-.chat-amrow { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 0; scroll-snap-type: x mandatory; }
+/* Standard amenities scroll horizontally instead of wrapping, so the full list
+   stays reachable without pushing the card taller — but over two rows, not one.
+   The list grew to 17 items, and a single line meant a long sideways swipe to
+   reach the end.
+   `grid-auto-flow: column` over two fixed rows, NOT flex-wrap: wrap — wrapping
+   would give an unpredictable number of lines depending on label length and
+   language. Same pattern as .chat-landmark-grid.
+   Full-bleed so the cut-off column lands on the screen edge and reads as
+   scrollable; scroll-padding must match the padding or scroll-snap eats the
+   leading gutter. */
+.chat-amrow {
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto);
+  grid-auto-columns: max-content; justify-content: start; align-items: center;
+  gap: 12px 18px;
+  overflow-x: auto; overflow-y: hidden;
+  margin-inline: -16px; padding: 2px 16px 4px;
+  scroll-snap-type: x proximity; scroll-padding-inline-start: 16px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+[dir="rtl"] .chat-amrow {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
 .chat-amrow::-webkit-scrollbar { display: none; }
-.chat-amrow .chat-amitem { flex-shrink: 0; scroll-snap-align: start; white-space: nowrap; }
+.chat-amrow .chat-amitem { scroll-snap-align: start; white-space: nowrap; }
 
 /* Premium reads as the showcase tier: photo cards, not icon rows. */
 .chat-amcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
@@ -872,6 +1046,58 @@ img { -webkit-user-drag: none; user-select: none; }
   border: 1px solid rgba(255,255,255,0.08);
 }
 .chat-amcard img { width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; display: block; }
+/* The photo is a button, so it needs the button reset — otherwise it inherits
+   UA padding/border and the image stops filling the card. */
+.chat-amcard-photo {
+  display: block; position: relative; width: 100%; padding: 0; border: none;
+  background: none; cursor: pointer; font-family: inherit;
+  transition: opacity var(--dur-press, 0.16s) ease;
+}
+.chat-amcard-photo:active { opacity: 0.82; }
+/* Only rendered when there is more than one photo, so it doubles as the hint
+   that tapping opens a set rather than a single image. */
+.chat-amcard-count {
+  position: absolute; bottom: 8px; inset-inline-end: 8px;
+  background: rgba(7,25,31,0.72); color: #fff; font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 999px; line-height: 1.4;
+  backdrop-filter: blur(4px);
+}
+
+/* ---------- amenity photo viewer ---------- */
+.photo-viewer {
+  position: fixed; inset: 0; z-index: 60; background: #05141a;
+  display: flex; flex-direction: column;
+}
+.photo-viewer-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+  color: #fff; flex-shrink: 0;
+}
+.photo-viewer-title { font-size: 14px; font-weight: 700; min-width: 0; }
+.photo-viewer-close {
+  background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.16); color: #fff;
+  flex-shrink: 0; width: 44px; height: 44px;
+}
+/* One snapping strip: native swipe works with no JS and the dots just follow
+   scroll — same approach as the booking carousel. */
+.photo-viewer-strip {
+  flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.photo-viewer-strip::-webkit-scrollbar { display: none; }
+.photo-viewer-strip img {
+  width: 100%; height: 100%; flex: 0 0 100%; object-fit: contain;
+  scroll-snap-align: center; display: block;
+}
+.photo-viewer-dots { padding-bottom: calc(18px + env(safe-area-inset-bottom)); margin: 14px 0 0; gap: 12px; }
+/* Swipe is the real interaction here; the dots are indicators that happen to be
+   tappable. 8px visually, ~32px to the finger — the 12px gap above keeps
+   adjacent targets from overlapping. */
+.photo-viewer-dots .carousel-dot {
+  background: rgba(255,255,255,0.28); width: 8px; height: 8px; position: relative;
+}
+.photo-viewer-dots .carousel-dot::after { content: ""; position: absolute; inset: -12px; }
+.photo-viewer-dots .carousel-dot.active { background: #fff; width: 20px; }
 .chat-amcard-label {
   display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #f2f5f6;
   padding: 9px 10px;
@@ -973,11 +1199,28 @@ img { -webkit-user-drag: none; user-select: none; }
 .chat-overlay .real-map-wrap { margin-top: 4px; }
 .chat-overlay .map-expand-btn { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.15); color: #fff; }
 
-.booking-card { padding: 18px; }
+/* Image leads the card, so the media block is flush to the top corners and the
+   card's own padding starts below it. */
+.booking-card { padding: 0 16px 14px; overflow: hidden; }
+.booking-media { position: relative; margin: 0 -16px 12px; }
+.booking-media + .booking-room-name,
+.booking-media + .booking-eyebrow { margin-top: 0; }
+.booking-media .booking-carousel { border-radius: 0; }
+/* Dots sit ON the image, not under it — one less stacked band, and the photo
+   keeps the full height it was given. The scrim is what keeps them legible over
+   a bright frame; white-on-white is otherwise invisible. */
+.booking-media .carousel-dots {
+  position: absolute; inset-inline: 0; bottom: 0; top: auto; margin: 0; padding: 22px 0 10px;
+  background: linear-gradient(to top, rgba(7,25,31,0.55), transparent);
+  pointer-events: none;
+}
+.booking-media .carousel-dot { pointer-events: auto; background: rgba(255,255,255,0.45); }
+.booking-media .carousel-dot.active { background: #fff; }
 .booking-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; color: var(--teal-500); }
-.booking-room-name { font-size: 19px; font-weight: 800; margin-top: 4px; }
+.booking-room-name { font-size: 19px; font-weight: 800; margin-top: 2px; }
 .booking-room-view { font-size: 13px; color: rgba(255,255,255,0.6); }
-.booking-room-spec { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 3px; }
+/* The four facts line: view · size · fits N · connecting. */
+.booking-room-spec { font-size: 12.5px; color: rgba(255,255,255,0.55); margin-top: 3px; }
 .booking-pick { display: flex; align-items: center; gap: 6px; color: var(--teal-500); font-size: 13px; font-weight: 700; margin-top: 8px; }
 .booking-pick svg { width: 14px; height: 14px; }
 /* Native horizontal swipe carousel: all images live in one snapping strip so
@@ -988,12 +1231,17 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 .booking-carousel::-webkit-scrollbar { display: none; }
 .booking-carousel img {
-  width: 100%; flex: 0 0 100%; height: 190px; object-fit: cover; display: block; scroll-snap-align: center;
+  width: 100%; flex: 0 0 100%; height: 178px; object-fit: cover; display: block; scroll-snap-align: center;
 }
 .carousel-dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 4px; }
 .carousel-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.25); border: none; padding: 0; cursor: pointer; }
 .carousel-dot.active { background: var(--teal-500); width: 16px; border-radius: 3px; }
-.booking-amenity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 14px 0; }
+/* Rate tags bleed to the card edge, so a cut-off tag reads as scrollable rather
+   than as a tag that happens to end early. Vertical margin lives here, not as
+   an inline style on the element — an inline margin shorthand beat the
+   margin-inline rule and the bleed silently did nothing. */
+.booking-card .booking-tags { margin: 10px -16px; padding-inline: 16px; }
+.booking-amenity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 12px 0; }
 .booking-amenity { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: rgba(255,255,255,0.8); }
 .booking-amenity svg { width: 16px; height: 16px; color: var(--teal-500); flex-shrink: 0; }
 .booking-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }

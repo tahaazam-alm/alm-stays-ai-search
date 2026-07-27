@@ -7,6 +7,12 @@
 // original deployed build (sampled via computed DOM inspection), so shapes
 // match exactly. Default attrs mirror Lucide's: 24x24, stroke=currentColor,
 // stroke-width=2, round caps/joins, fill=none unless noted.
+// Moderator session-log button in the chat header. Hidden for now so it does
+// not read as product UI to participants. The log itself keeps recording and is
+// still exportable — see exportSessionLog() below, callable from the console.
+// Flip this back to true to restore the header button.
+const SHOW_SESSION_LOG_BUTTON = false;
+
 const LUCIDE_DEFAULTS = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 function lucide(inner, viewBox = "0 0 24 24") {
   return `<svg viewBox="${viewBox}" ${LUCIDE_DEFAULTS}>${inner}</svg>`;
@@ -85,6 +91,12 @@ const state = {
   // persisted so the history icon can export it as JSON at any point.
   sessionLog: JSON.parse(localStorage.getItem("almosafer.sessionLog") || "[]"),
   activeSheet: null, // 'filters' | 'sort' | 'locations'
+  // Amenity photo viewer: { photos: [src], index, label } or null.
+  photoViewer: null,
+  // True only for the render that immediately follows a new turn being
+  // pushed. Everything else — closing the photo viewer, reopening the chat,
+  // toggling a room — re-renders the same transcript and must not replay it.
+  revealPending: false,
   sheetSelections: { filters: new Set(), sort: 0, locations: new Set() },
   toast: null,
 };
@@ -117,11 +129,138 @@ function escapeHtml(str) {
 // A fast, CSS-only "typing" reveal: each word fades/lifts in with a tiny
 // staggered delay instead of the whole sentence popping in at once. Kept to
 // a small per-word step so even long replies finish revealing quickly.
+// Claude-style write-out: a steady cadence rather than a burst.
+// 18ms/word capped at 260ms meant every word in a reply started inside a
+// quarter-second — the text effectively appeared at once. 45ms is roughly the
+// pace a streaming model reads at (~22 words/sec). The cap is high enough that
+// our longest answer (200 chars, ~32 words) writes out in full, and only exists
+// so a future longer answer can't crawl.
+const WORD_STEP_MS = 45;
+const WORD_CAP_MS = 1400;
+
+function wordDelay(i) {
+  return Math.min(i * WORD_STEP_MS, WORD_CAP_MS);
+}
+
 function wrapWords(text) {
   return text
     .split(" ")
-    .map((word, i) => `<span class="w" style="animation-delay:${Math.min(i * 18, 260)}ms">${escapeHtml(word)}</span>`)
+    .map((word, i) => `<span class="w" style="animation-delay:${wordDelay(i)}ms">${escapeHtml(word)}</span>`)
     .join(" ");
+}
+
+// Keeps the word currently being written in view, the way Claude's transcript
+// follows its own output.
+//
+// Note the whole reply — text spans and widgets — is in the DOM and laid out
+// from the first frame; only opacity animates. So there is no layout growth to
+// chase, and "scroll to bottom" would jump straight past the writing. Instead
+// this tracks which word is revealed at time t and nudges the scroller only
+// when that word would otherwise sit below the fold.
+// Tells the stylesheet when the newest reply's text finishes writing, so the
+// widget sections can queue up behind it instead of guessing.
+//
+// This has to be measured rather than hardcoded: the text is revealed word by
+// word at WORD_STEP_MS, so a three-word answer finishes in ~380ms and a
+// thirty-word one in ~1.6s. A fixed CSS delay would either overlap the typing
+// on long answers or leave a dead gap on short ones.
+function publishRevealBase() {
+  const overlay = document.querySelector(".chat-overlay");
+  if (!overlay) return;
+  const newest = document.querySelector(".chat-scroll .chat-msg:last-child");
+  const words = newest ? newest.querySelectorAll(".ai-text .w") : [];
+  // + the word's own fade duration, so the last word has fully landed.
+  const base = words.length ? wordDelay(words.length - 1) + 240 : 0;
+  overlay.style.setProperty("--reveal-base", `${base}ms`);
+
+  // Everything after .ai-text is a section. Chips land one step after the last
+  // one, so a single-section reply doesn't sit through four empty beats.
+  const sections = newest && newest.classList.contains("ai-block") ? Math.max(0, newest.children.length - 1) : 0;
+  const step = 150;
+  overlay.style.setProperty("--reveal-chips", `${base + Math.min(sections, 5) * step}ms`);
+}
+
+// Follows a new reply as it reveals. Deliberately does NOT jump anywhere first:
+// the previous version anchored the reply's top the instant it rendered, so the
+// page moved before a single word had appeared. The view now stays exactly
+// where the user left it and is pulled down only by content actually arriving.
+function revealNewestReply() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // No chase without motion — just put the reply on screen.
+    const sc = document.getElementById("chatScroll");
+    const newest = sc && sc.lastElementChild;
+    if (!sc || !newest) return;
+    const delta = newest.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+    sc.scrollTop = Math.max(0, Math.min(sc.scrollTop + delta - 12, sc.scrollHeight - sc.clientHeight));
+    return;
+  }
+  followReveal();
+}
+
+// Builds the reply's reveal timeline — every word, then every section and card,
+// in the order they actually appear — and keeps whatever is arriving right now
+// in view. Because the timeline is read from the live animation delays, it
+// covers the section sequencing for free rather than assuming a shape.
+function followReveal() {
+  const scroller = document.getElementById("chatScroll");
+  const block = scroller && scroller.querySelector(".chat-msg.ai-block:last-child");
+  if (!block) return;
+
+  const timeline = [];
+  block.querySelectorAll(".ai-text .w").forEach((w) => {
+    timeline.push({ el: w, at: parseFloat(w.style.animationDelay) || 0 });
+  });
+  block.querySelectorAll("*").forEach((el) => {
+    if (el.closest(".ai-text")) return;
+    const cs = getComputedStyle(el);
+    if (cs.animationName === "none") return;
+    timeline.push({ el, at: (parseFloat(cs.animationDelay) || 0) * 1000 });
+  });
+  if (!timeline.length) return;
+  timeline.sort((a, b) => a.at - b.at);
+
+  let cancelled = false;
+  const release = () => { cancelled = true; cleanup(); };
+  const cleanup = () => {
+    scroller.removeEventListener("wheel", release);
+    scroller.removeEventListener("touchstart", release);
+  };
+  // The moment the user takes over, stop fighting them for the scroll.
+  scroller.addEventListener("wheel", release, { passive: true });
+  scroller.addEventListener("touchstart", release, { passive: true });
+
+  const started = performance.now();
+  const endsAt = timeline[timeline.length - 1].at + 300;
+  const bottomGap = 100; // keep the arriving line this far off the bottom edge
+  const chase = 0.22;    // fraction of the remaining distance closed per frame
+  // Ceiling on a single frame's movement (~1300px/s at 60fps). Without it, a
+  // reply that lands far below the fold closes 22% of a huge gap on the first
+  // frame — measured at 108px, which reads as a lurch before settling.
+  const maxStep = 22;
+
+  const tick = (now) => {
+    if (cancelled) return;
+    const elapsed = now - started;
+
+    // The latest thing that has started revealing.
+    let live = null;
+    for (const item of timeline) {
+      if (item.at > elapsed) break;
+      live = item;
+    }
+    if (live) {
+      const rect = live.el.getBoundingClientRect();
+      const view = scroller.getBoundingClientRect();
+      const overshoot = rect.bottom - (view.bottom - bottomGap);
+      // Ease toward it rather than snapping — a per-frame jump to the exact
+      // position reads as a series of small teleports.
+      if (overshoot > 1) scroller.scrollTop += Math.min(overshoot * chase, maxStep);
+    }
+
+    if (elapsed < endsAt) requestAnimationFrame(tick);
+    else cleanup();
+  };
+  requestAnimationFrame(tick);
 }
 
 // Moderator instrumentation (BUILD-BRIEF §6): open_chat, quick_card,
@@ -133,6 +272,10 @@ function logEvent(type, data) {
   state.sessionLog.push({ type, ts: Date.now(), ...data });
   localStorage.setItem("almosafer.sessionLog", JSON.stringify(state.sessionLog));
 }
+
+// Exposed on window so the log stays retrievable while the header button is
+// hidden — the moderator runs exportSessionLog() in the console.
+window.exportSessionLog = exportSessionLog;
 
 function exportSessionLog() {
   const blob = new Blob([JSON.stringify(state.sessionLog, null, 2)], { type: "application/json" });
@@ -156,8 +299,13 @@ function showToast(msg) {
   }, 2400);
 }
 
+// Prices stay in Western digits in both languages. `ar-EG` renders Arabic-Indic
+// numerals AND the Arabic thousands separator (١٬٢٩٩), which is correct
+// typography but not how prices are shown in the market — and it made the same
+// figure unrecognisable between the two languages. Counts and dates authored in
+// the record keep their Arabic-Indic form; this is prices only.
 function fmtPrice(n) {
-  return n.toLocaleString(state.lang === "ar" ? "ar-EG" : "en-US");
+  return n.toLocaleString("en-US");
 }
 
 // Official Saudi Riyal Symbol (SAR), vector traced from SAMA's released artwork.
@@ -563,8 +711,10 @@ function renderPinnedFollowUps(messages) {
   const advance = last.response.chips.find((c) => c.advance);
   const topics = last.response.chips.filter((c) => !c.advance);
 
+  // Same rule as the messages: the chips only animate for a new turn, not every
+  // time the transcript happens to re-render.
   return `
-    <div class="followup-bar">
+    <div class="followup-bar${state.revealPending ? " revealing" : ""}">
       ${topics.length ? `<div class="followup-row">${topics.map(chipHtml).join("")}</div>` : ""}
       ${advance ? `<div class="followup-advance-row">${chipHtml(advance)}</div>` : ""}
     </div>
@@ -577,15 +727,36 @@ function reviewInitials(author) {
 
 function renderMiniReviewCard(review, lang) {
   const short = review.text[lang].length > 130 ? review.text[lang].slice(0, 130) + "…" : review.text[lang];
+  // Date sits under the name rather than below the quote — it buys back a whole
+  // line of card height, and name + date read as one attribution block.
   return `
     <div class="chat-card">
       <div class="chat-review-head">
         <span class="chat-avatar">${reviewInitials(review.author)}</span>
-        <span class="chat-review-name">${review.author}</span>
+        <span class="chat-review-who">
+          <span class="chat-review-name">${review.author}</span>
+          ${review.date[lang] ? `<span class="chat-review-date">${review.date[lang]}</span>` : ""}
+        </span>
         <span class="chat-review-score">${ICONS.star} ${review.score.toFixed(1)}</span>
       </div>
       <p class="chat-review-text">&ldquo;${short}&rdquo;</p>
-      <div class="chat-review-date">${review.date[lang]}</div>
+    </div>
+  `;
+}
+
+// Title + swipe affordance above a review rail. The chevrons are real controls,
+// not decoration — a visible chevron that does nothing when tapped is worse than
+// no chevron. There is no chevronLeft icon in the set; the left one is
+// chevronRight mirrored, the same trick the RTL rules use.
+// `title` overrides the default label — the location rail carries the location
+// score in its heading instead, so it does not need a second title line.
+function renderRevrailHead(title, titleClass) {
+  const arrow = (dir) =>
+    `<button class="chat-revrail-arrow${dir < 0 ? " flip" : ""}" data-action="revrail-scroll" data-dir="${dir}" aria-label="${cs("swipeMore")}">${ICONS.chevronRight}</button>`;
+  return `
+    <div class="chat-revrail-head">
+      <span class="chat-revrail-title${titleClass ? " " + titleClass : ""}">${title || cs("recentReviews")}</span>
+      <span class="chat-revrail-nav">${arrow(-1)}${arrow(1)}</span>
     </div>
   `;
 }
@@ -598,19 +769,27 @@ function renderReviewsWidget(hotel, lang, widget) {
   const s = t();
   const reviews = topReviewsFor(hotel, widget.topic, 3);
   const revRail = `
-    <div class="chat-revrail">${reviews.map((r) => renderMiniReviewCard(r, lang)).join("")}</div>
-    <div class="chat-revrail-cap">${cs("swipeMore")} ${ICONS.chevronRight}</div>
+    <div class="chat-revrail-block">
+      ${renderRevrailHead()}
+      <div class="chat-revrail">${reviews.map((r) => renderMiniReviewCard(r, lang)).join("")}</div>
+    </div>
   `;
 
   if (widget.scoreMode === "category") {
+    // The category score is the FIRST card in the same rail as the reviews, not
+    // a fixed panel beside it. One scroller means one gesture, equal card
+    // heights, and the row bleeds off the screen edge as a single component.
     return `
-      <div class="chat-mergerow">
-        <div class="chat-card chat-score-card">
-          <div class="chat-score-big">${hotel.ratingBreakdown[widget.category]}</div>
-          <div class="chat-score-word">${s[widget.category] || widget.category}</div>
-          <span class="chat-overall-pill">${ICONS.star} ${hotel.rating} ${cs("overall")}</span>
+      <div class="chat-revrail-block">
+        ${renderRevrailHead()}
+        <div class="chat-revrail">
+          <div class="chat-card chat-score-card">
+            <div class="chat-score-big">${hotel.ratingBreakdown[widget.category]}</div>
+            <div class="chat-score-word">${s[widget.category] || widget.category}</div>
+            <span class="chat-overall-pill">${ICONS.star} ${hotel.rating} ${cs("overall")}</span>
+          </div>
+          ${reviews.map((r) => renderMiniReviewCard(r, lang)).join("")}
         </div>
-        <div style="flex:1;min-width:0;">${revRail}</div>
       </div>
     `;
   }
@@ -658,12 +837,10 @@ function renderLocationWidget(hotel, lang, uid) {
         )
         .join("")}
     </div>
-    <div class="rowb sm" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
-      <span style="color:rgba(255,255,255,0.55);">${cs("guestsOnLocation")}</span>
-      <span class="chat-overall-pill">${hotel.ratingBreakdown.location}</span>
+    <div class="chat-revrail-block">
+      ${renderRevrailHead(`${cs("guestsRatedLocation")} ${hotel.ratingBreakdown.location}`, "as-body")}
+      <div class="chat-revrail">${locationReviews.map((r) => renderMiniReviewCard(r, lang)).join("")}</div>
     </div>
-    <div class="chat-revrail">${locationReviews.map((r) => renderMiniReviewCard(r, lang)).join("")}</div>
-    <div class="chat-revrail-cap">${cs("swipeMore")} ${ICONS.chevronRight}</div>
   `;
 }
 
@@ -688,12 +865,74 @@ function amenityItems(hotel) {
 // Premium items get a photo where we have one (see data.js amenitiesPremium)
 // — a showcase card, not just an icon row, to read as the standout tier.
 function renderPremiumCard(a, lang) {
+  const photos = a.photos && a.photos.length ? a.photos : a.photo ? [a.photo] : [];
+  // The image is the control, not the whole card — the label stays plain text so
+  // the tappable area matches what looks tappable.
+  const img = photos.length
+    ? `<button class="chat-amcard-photo" data-action="open-amphotos"
+        data-photos="${escapeHtml(photos.join("|"))}" data-label="${escapeHtml(a.label[lang])}"
+        aria-label="${escapeHtml(a.label[lang])}">
+        <img src="${photos[0]}" alt="" loading="lazy" />
+        ${photos.length > 1 ? `<span class="chat-amcard-count">${photos.length}</span>` : ""}
+      </button>`
+    : "";
   return `
     <div class="chat-amcard">
-      ${a.photo ? `<img src="${a.photo}" alt="" loading="lazy" />` : ""}
+      ${img}
       <div class="chat-amcard-label"><span class="chat-am-icon">${ICONS[a.icon] || ICONS.sparkle}</span>${a.label[lang]}</div>
     </div>
   `;
+}
+
+// Full-screen amenity photo viewer. One horizontally snapping strip so native
+// swipe works with no JS; the dots follow scroll via syncPhotoViewer(). Mirrors
+// the booking carousel rather than inventing a second pattern.
+function renderPhotoViewer() {
+  const v = state.photoViewer;
+  if (!v) return "";
+  const multi = v.photos.length > 1;
+  return `
+    <div class="photo-viewer" data-action="close-photoviewer">
+      <div class="photo-viewer-bar" data-action="stop">
+        <span class="photo-viewer-title">${escapeHtml(v.label)}</span>
+        <button class="icon-btn photo-viewer-close" data-action="close-photoviewer" aria-label="${cs("close")}">${ICONS.close}</button>
+      </div>
+      <div class="photo-viewer-strip" id="photoViewerStrip" data-action="stop">
+        ${v.photos.map((src) => `<img src="${src}" alt="" />`).join("")}
+      </div>
+      ${
+        multi
+          ? `<div class="carousel-dots photo-viewer-dots" data-action="stop">
+              ${v.photos
+                .map((_, i) => `<button class="carousel-dot ${i === v.index ? "active" : ""}" data-action="photoviewer-dot" data-index="${i}"></button>`)
+                .join("")}
+            </div>`
+          : ""
+      }
+    </div>
+  `;
+}
+
+// Keeps the viewer's dots in step with native swipe, and scrolls to the photo
+// the user actually tapped on open.
+function syncPhotoViewer() {
+  const strip = document.getElementById("photoViewerStrip");
+  if (!strip || !state.photoViewer) return;
+  const dots = [...document.querySelectorAll(".photo-viewer-dots .carousel-dot")];
+  if (!strip.dataset.positioned) {
+    strip.scrollLeft = strip.clientWidth * state.photoViewer.index;
+    strip.dataset.positioned = "1";
+  }
+  strip.addEventListener(
+    "scroll",
+    () => {
+      const i = Math.round(strip.scrollLeft / strip.clientWidth);
+      // Track it on state so a re-render reopens on the same photo.
+      state.photoViewer.index = i;
+      dots.forEach((d, di) => d.classList.toggle("active", di === i));
+    },
+    { passive: true }
+  );
 }
 
 function renderStandardRow(a, lang) {
@@ -748,6 +987,16 @@ function renderMuslimFitWidget(hotel, lang) {
 // kind:"kv" — one reusable key/value card serving check-in/out, hotel
 // policies, children policy and on-site dining (list form).
 function renderKvWidget(hotel, lang, widget) {
+  // `sections` renders one card per group — used where an answer has two lists
+  // that belong together but shouldn't be merged (on-site vs nearby dining).
+  // Each card is a top-level sibling, so the sequential reveal steps through
+  // them without any extra wiring.
+  if (widget.sections) {
+    return widget.sections
+      .filter((s) => (s.list || []).length)
+      .map((s) => renderKvWidget(hotel, lang, { title: s.title, list: s.list }))
+      .join("");
+  }
   const title = widget.title ? widget.title[lang] || widget.title.en : "";
   const rows = (widget.rows || [])
     .map(
@@ -769,16 +1018,33 @@ function renderKvWidget(hotel, lang, widget) {
 // The count line states the match explicitly ("3 of 6 rooms · connecting") so
 // a filtered answer is legible at a glance.
 function renderRoomListWidget(hotel, lang, widget) {
-  const matched = roomsMatching(hotel, widget.filter, lang);
+  let matched = roomsMatching(hotel, widget.filter, lang);
   if (!matched.length) {
     return `<div class="chat-empty-note">${cs("noRoomMatch")}</div>`;
   }
+  // "Cheapest room with a king bed" — the answer already said it narrowed to
+  // one, so the widget has to narrow the same way, and to the cheapest rate
+  // that actually met the requirements.
+  if (widget.rank === "cheapest" && matched.length > 1) {
+    const best = cheapestMatching(hotel, matched, widget.filter, lang);
+    return renderRoomBookingCard(hotel, lang, best.room, best.rate);
+  }
+  const count = `<div class="chat-roomcount">${matched.length} ${cs("ofWord")} ${hotel.rooms.length} ${cs("ofRooms")}${widget.label ? ` · ${widget.label[lang] || widget.label.en}` : ""}</div>`;
+  // A single match has nothing to compare against, so the collapsed row is all
+  // cost and no benefit — the guest has to tap to see what they already asked
+  // for. Show the full card instead. No RECOMMENDED eyebrow: it is the only
+  // room that fits, not a pick. The count line goes too — with one result the
+  // answer above it already says "1 of 6 …", word for word.
+  if (matched.length === 1) {
+    const room = matched[0];
+    return renderRoomBookingCard(hotel, lang, room, rateMatchingFilter(room, widget.filter, lang));
+  }
   return `
-    <div class="chat-roomcount">${matched.length} ${cs("ofWord")} ${hotel.rooms.length} ${cs("ofRooms")}${widget.label ? ` · ${widget.label[lang] || widget.label.en}` : ""}</div>
+    ${count}
     <div class="chat-roomlist">
       ${matched
         .map((room) => {
-          const rate = room.rates[0];
+          const rate = rateMatchingFilter(room, widget.filter, lang);
           const perNight = Math.round(ratePrice(hotel, rate) / hotel.nights);
           const refundable = isRefundableRate(rate, lang);
           return `
@@ -819,8 +1085,17 @@ function renderRoomListWidget(hotel, lang, widget) {
 // lookahead: a naive /refundable/ also matches "Non-refundable", which would
 // wrongly advertise free cancellation on a non-refundable rate — exactly the
 // kind of confidently-wrong policy claim the brief calls the worst failure.
+// Always tested against the ENGLISH tags, whatever the display language.
+// The regex only knows English, so reading rate.tags.ar made every rate look
+// non-refundable in Arabic — and cheapestRefundable() silently falls back to
+// "all rates" when nothing matches, so an Arabic participant could be told
+// "lowest refundable rate" above a rate that is not refundable. That is the
+// confidently-wrong policy claim DECISIONS.md calls the worst failure mode.
+// The tag arrays are parallel, so the English one is the canonical semantics.
+// `lang` is kept because callers pass it and may need it if the tags diverge.
 function isRefundableRate(rate, lang) {
-  return (rate.tags[lang] || []).some((tg) => /free cancellation|(?<!non-)\brefundable/i.test(tg));
+  const tags = (rate.tags && (rate.tags.en || rate.tags[lang])) || [];
+  return tags.some((tg) => /free cancellation|(?<!non-)\brefundable/i.test(tg));
 }
 
 function currentDateLabel(hotel, lang) {
@@ -975,25 +1250,34 @@ function renderRoomBookingCard(hotel, lang, room, rate, opts = {}) {
   const isRefundable = isRefundableRate(rate, lang);
   const chips = rate.tags[lang] || [];
 
+  // Four facts, in this order: view, size, capacity, connecting. Replaces the
+  // old rate-name/bed/adults pair of lines — those repeated what the rate chips
+  // and the room list already say, and cost the card two lines.
+  const facts = [room.view[lang]];
+  if (room.bed) facts.push(room.bed[lang]);
+  facts.push(`${room.size} m²`, `${cs("fitsInline")} ${room.sleeps}`);
+  if (room.connecting) facts.push(cs("connectingInline"));
+
   return `
     <div class="chat-card booking-card">
+      <div class="booking-media">
+        <div class="booking-carousel">
+          ${images.map((src) => `<img src="${src}" alt="" loading="lazy" />`).join("")}
+        </div>
+        <div class="carousel-dots">
+          ${images
+            .map(
+              (_, i) => `<button class="carousel-dot ${i === imgIndex ? "active" : ""}" data-action="booking-carousel-dot" data-index="${i}"></button>`
+            )
+            .join("")}
+        </div>
+      </div>
       ${opts.showPick ? `<div class="booking-eyebrow">${cs("recommended")}</div>` : ""}
       <div class="booking-room-name">${room.name[lang]}</div>
-      <div class="booking-room-view">${rate.name[lang]} · ${room.view[lang]}</div>
-      <div class="booking-room-spec">${room.bed ? `${room.bed[lang]} · ` : ""}${room.size} m² · ${room.adults} ${s.adults}</div>
+      <div class="booking-room-spec">${facts.join(" · ")}</div>
       ${opts.showPick ? `<div class="booking-pick">${ICONS.sparkle} ${cs("topPick")}</div>` : ""}
-      <div class="chip-row" style="margin:12px 0;">
+      <div class="chip-row booking-tags">
         ${chips.map((c) => `<span class="filter-chip" style="cursor:default;">${c}</span>`).join("")}
-      </div>
-      <div class="booking-carousel">
-        ${images.map((src) => `<img src="${src}" alt="" loading="lazy" />`).join("")}
-      </div>
-      <div class="carousel-dots">
-        ${images
-          .map(
-            (_, i) => `<button class="carousel-dot ${i === imgIndex ? "active" : ""}" data-action="booking-carousel-dot" data-index="${i}"></button>`
-          )
-          .join("")}
       </div>
       <div class="booking-amenity-grid">
         ${(hotel.roomAmenities || BOOKING_AMENITIES).map((a) => `<div class="booking-amenity">${ICONS[a.icon]} <span>${a.label[lang]}</span></div>`).join("")}
@@ -1068,10 +1352,16 @@ function renderChatOverlay() {
         <div class="chat-header">
           <button class="icon-btn" data-action="close-chat">${ICONS.close}</button>
           <div class="chat-title">${s.chatTitle}</div>
-          <button class="icon-btn" data-action="chat-history" style="position:relative">
-            ${ICONS.history}
-            ${state.sessionLog.length ? `<span class="badge">${state.sessionLog.length}</span>` : ""}
-          </button>
+          ${
+            SHOW_SESSION_LOG_BUTTON
+              ? `<button class="icon-btn" data-action="chat-history" style="position:relative">
+                  ${ICONS.history}
+                  ${state.sessionLog.length ? `<span class="badge">${state.sessionLog.length}</span>` : ""}
+                </button>`
+              // Keeps the title optically centred — the header is space-between
+              // with three children, so dropping the third shunts the title left.
+              : `<span class="icon-btn" aria-hidden="true" style="visibility:hidden"></span>`
+          }
         </div>
         <div class="chat-scroll" id="chatScroll">
           <div class="chat-heading">${s.chatHeading(hotel.name[lang])}</div>
@@ -1099,14 +1389,19 @@ function renderChatOverlay() {
             </div>
             ${messages
               .map((m, idx) => {
+                const isLatest = idx === messages.length - 1;
+                // Only a genuinely NEW turn animates. Being the last message is
+                // not enough: closing the photo viewer, or leaving the chat and
+                // coming back, re-renders the same transcript, and keying off
+                // :last-child replayed the newest reply every time.
+                const reveal = isLatest && state.revealPending ? " revealing" : "";
                 if (m.role === "user") {
-                  return `<div class="chat-msg user"><div class="bubble">${escapeHtml(m.text)}</div></div>`;
+                  return `<div class="chat-msg user${reveal}"><div class="bubble">${escapeHtml(m.text)}</div></div>`;
                 }
                 const r = m.response;
-                const isLatest = idx === messages.length - 1;
                 return `
-                  <div class="chat-msg ai-block">
-                    <div class="ai-text">${isLatest ? wrapWords(r.text) : escapeHtml(r.text)}</div>
+                  <div class="chat-msg ai-block${reveal}">
+                    <div class="ai-text">${isLatest && state.revealPending ? wrapWords(r.text) : escapeHtml(r.text)}</div>
                     ${renderResponseWidget(r, hotel, lang, idx)}
                   </div>
                 `;
@@ -1224,10 +1519,17 @@ function render() {
   else if (state.screen === "gallery") screenHtml = renderGallery();
   else if (state.screen === "end") screenHtml = renderEnd();
 
+  // innerHTML replacement gives us a brand new scroller with scrollTop 0, so
+  // the chat lost its position on every single interaction. Carry it across and
+  // restore synchronously below — before paint, so the reset is never seen.
+  // Without this the typing follower would be fighting a teleport to the top.
+  const keptChatScroll = document.getElementById("chatScroll")?.scrollTop ?? null;
+
   const app = document.getElementById("app");
   app.innerHTML = `
     <div class="phone">${screenHtml}</div>
     ${renderChatOverlay()}
+    ${renderPhotoViewer()}
     ${renderSheet()}
     ${renderToast()}
   `;
@@ -1237,6 +1539,13 @@ function render() {
   // opened, and re-opened it after every chip tap — covering the chips and the
   // answer the participant was reading. Whether they tap or type is a research
   // question; auto-focusing answers it for them.
+  if (keptChatScroll != null) {
+    const nextScroller = document.getElementById("chatScroll");
+    if (nextScroller) nextScroller.scrollTop = keptChatScroll;
+  }
+
+  publishRevealBase();
+
   const chatInput = document.getElementById("chatInput");
   if (chatInput && state.chatOpen && hadChatFocus) {
     chatInput.focus();
@@ -1246,6 +1555,11 @@ function render() {
 
   syncMaps();
   syncCarousels();
+  syncPhotoViewer();
+
+  // Consumed. The classes are already in the DOM, so the next render of the
+  // same transcript renders it static.
+  state.revealPending = false;
   syncFabTooltip();
 }
 
@@ -1849,6 +2163,42 @@ function handleAction(action, el) {
       if (strip) strip.scrollTo({ left: strip.clientWidth * Number(el.dataset.index), behavior: "smooth" });
       break;
     }
+    case "open-amphotos": {
+      state.photoViewer = {
+        photos: el.dataset.photos.split("|"),
+        index: 0,
+        label: el.dataset.label || "",
+      };
+      logEvent("amenity_photos_open", { label: state.photoViewer.label, count: state.photoViewer.photos.length });
+      render();
+      break;
+    }
+    case "close-photoviewer": {
+      state.photoViewer = null;
+      render();
+      break;
+    }
+    case "photoviewer-dot": {
+      // Scroll the strip rather than re-rendering — a render() would rebuild the
+      // viewer and reset the strip's scroll position.
+      const strip = document.getElementById("photoViewerStrip");
+      if (strip) strip.scrollTo({ left: strip.clientWidth * Number(el.dataset.index), behavior: "smooth" });
+      break;
+    }
+    case "revrail-scroll": {
+      // Same reasoning as booking-carousel-dot: scroll the rail directly. A
+      // render() here would rebuild the chat and lose the scroll position.
+      const rail = el.closest(".chat-revrail-block")?.querySelector(".chat-revrail");
+      if (rail) {
+        const card = rail.querySelector(".chat-card");
+        const step = card ? card.getBoundingClientRect().width + 10 : rail.clientWidth * 0.8;
+        // dir is +1/-1 in reading order; flip it for RTL so "next" always means
+        // "further along the rail" rather than "further right".
+        const rtl = document.body.dir === "rtl";
+        rail.scrollBy({ left: step * Number(el.dataset.dir) * (rtl ? -1 : 1), behavior: "smooth" });
+      }
+      break;
+    }
     case "toggle-more-rooms": {
       const id = el.dataset.hotel;
       state.chatBookingMoreRooms[id] = !state.chatBookingMoreRooms[id];
@@ -1899,7 +2249,7 @@ function unseenInTheme(f, theme, exclude, used) {
   const ids = (THEME_INTENTS[theme] || []).filter(
     (id) =>
       id !== exclude && !f.visited.has(id) && !used.includes(id) && !f.offered.has(id) &&
-      !(skipPrimary && id === primary)
+      !CHIP_SUPPRESSED.has(id) && !(skipPrimary && id === primary)
   );
   if (!ids.length) return null;
   return !skipPrimary && primary && ids.includes(primary) ? primary : ids[0];
@@ -1911,6 +2261,14 @@ function tangentThemes(f, current) {
   return [...base.filter((t) => !f.themes.has(t)), ...base.filter((t) => f.themes.has(t))];
 }
 
+// True when the reply's widget renders its own "Book now". Kept next to
+// buildChips because `audit.js` gate 5 mirrors it — the rule it protects is
+// that booking stays REACHABLE, as a chip or as a control inside the widget.
+function widgetHasBookCta(response) {
+  if (response.kind === "roomlist") return true;
+  return response.kind === "rooms" && response.widget?.mode !== "total_cost";
+}
+
 function buildChips(hotelId, response) {
   const f = chatFunnel(hotelId);
   const theme = response.theme || null;
@@ -1918,11 +2276,20 @@ function buildChips(hotelId, response) {
   const used = [cur];
   const topics = [];
 
+  // A widget that already carries a "Book now" makes the advance chip a second
+  // copy of a CTA that is on screen. Dropped there, and the freed slot goes to
+  // a third topic the guest has not asked about yet.
+  // That is every room card — the list rows, the single-match card, and the
+  // cheapest-rate card. The one exception is the total-cost breakdown, which
+  // has no control of its own, so removing the chip there would strand booking.
+  const bookingInWidget = widgetHasBookCta(response);
+  const topicCap = bookingInWidget ? 3 : 2;
+
   const intent = typeof INTENT_BY_ID !== "undefined" ? INTENT_BY_ID[cur] : null;
   if (theme && f.streak < DEPTH_TANGENT_THRESHOLD) {
     const deeper =
       (intent?.deeper || []).find(
-        (id) => !f.visited.has(id) && !f.offered.has(id) && !used.includes(id) && id !== ADVANCE_INTENT
+        (id) => !f.visited.has(id) && !f.offered.has(id) && !used.includes(id) && !CHIP_SUPPRESSED.has(id)
       ) ||
       unseenInTheme(f, theme, cur, used);
     if (deeper) {
@@ -1931,7 +2298,7 @@ function buildChips(hotelId, response) {
     }
   }
   for (const t of tangentThemes(f, theme)) {
-    if (topics.length >= 2) break;
+    if (topics.length >= topicCap) break;
     const pick = unseenInTheme(f, t, null, used, true);
     if (pick) {
       topics.push(pick);
@@ -1942,9 +2309,12 @@ function buildChips(hotelId, response) {
 
   const lang = state.lang || "en";
   const chips = topics.map((id) => ({ label: (CHIP_LABEL[id] && CHIP_LABEL[id][lang]) || id, intent: id }));
-  // The advance chip is an action, not a question, and shows every turn.
-  const adv = theme === "rooms" ? ADVANCE_LABEL.rooms : ADVANCE_LABEL.other;
-  chips.push({ label: adv[lang] || adv.en, intent: ADVANCE_INTENT, advance: true });
+  // The advance chip is an action, not a question. It shows on every turn
+  // except a room list, where the room cards already carry their own CTA.
+  if (!bookingInWidget) {
+    const adv = theme === "rooms" ? ADVANCE_LABEL.rooms : ADVANCE_LABEL.other;
+    chips.push({ label: adv[lang] || adv.en, intent: ADVANCE_INTENT, advance: true });
+  }
   return chips;
 }
 
@@ -1989,6 +2359,7 @@ function restartPrototype() {
 }
 
 function pushChatResponse(hotel, response) {
+  state.revealPending = true;
   const f = chatFunnel(hotel.id);
   const theme = response.theme || null;
   if (theme && theme === f.theme) f.streak += 1;
@@ -1997,6 +2368,15 @@ function pushChatResponse(hotel, response) {
     f.theme = theme;
   }
   if (response.intent && response.intent !== "soft_redirect") f.visited.add(response.intent);
+  // A combined answer covers the intents that own its requirements, so mark
+  // those visited too — otherwise someone who just asked for a sea view is
+  // offered "Show rooms with a view" as their next step.
+  if (response.intent === "rooms_combined") {
+    for (const c of response.widget?.filter || []) {
+      const owned = CRITERION_INTENT[typeof c === "string" ? c : c.id];
+      if (owned) f.visited.add(owned);
+    }
+  }
   if (theme) f.themes.add(theme);
 
   response.depth = f.streak;
@@ -2023,6 +2403,7 @@ function naturalTypingDelay(response) {
 function sendIntentMessage(hotel, intent, userLabel, textOverride) {
   if (!state.chatMessages[hotel.id]) state.chatMessages[hotel.id] = [];
   state.chatMessages[hotel.id].push({ role: "user", text: userLabel });
+  state.revealPending = true;
   state.chatTyping = true;
   render();
   document.getElementById("chatScroll")?.scrollTo(0, 999999);
@@ -2033,7 +2414,7 @@ function sendIntentMessage(hotel, intent, userLabel, textOverride) {
     state.chatTyping = false;
     pushChatResponse(hotel, response);
     render();
-    document.getElementById("chatScroll")?.scrollTo(0, 999999);
+    revealNewestReply();
   }, naturalTypingDelay(response));
 }
 
@@ -2044,20 +2425,69 @@ function sendIntentMessage(hotel, intent, userLabel, textOverride) {
 function sendFreeTextMessage(hotel, text) {
   if (!state.chatMessages[hotel.id]) state.chatMessages[hotel.id] = [];
   state.chatMessages[hotel.id].push({ role: "user", text });
+  state.revealPending = true;
   state.chatInputDraft = "";
   state.chatTyping = true;
   render();
   document.getElementById("chatScroll")?.scrollTo(0, 999999);
 
-  const intent = matchFreeText(text);
-  const response = intent ? resolveIntent(hotel, intent, state.lang || "en") : softRedirect(hotel, text);
+  const lang = state.lang || "en";
+  // "Rooms without a view" matches the `view` keywords and would have answered
+  // with the three rooms that DO have one — the exact opposite of the ask. A
+  // negated requirement blocks only the intent that owns it, so the rest of the
+  // sentence still routes normally and a bare negation lands on the redirect.
+  const blocked = negatedIntents(text);
+  const matched = matchFreeText(text);
+  const intent = blocked.includes(matched) ? null : matched;
+  // A query that stacks room requirements ("connecting rooms with a view")
+  // matches whichever intent wins PRIORITY and quietly drops the rest, so the
+  // list came back containing rooms that failed one of them. Two or more
+  // requirements get answered together instead.
+  const criteria = detectRoomCriteria(text);
+  // One requirement, but the keyword matcher landed on the generic rooms intent
+  // (or nothing): route to the intent that owns that requirement. `rooms_view`
+  // only lists phrasings with the article, so "rooms with a view" matched while
+  // "rooms with view" fell through to `book` and returned the whole inventory.
+  // The criteria detector catches both, so it is the better authority here.
+  // Deliberately narrow — only `book`/no-match are overridden, so asking about
+  // price or policy still reaches its own intent.
+  const generic = !intent || intent === "book";
+  // A criterion carrying a VALUE ("sea view", "sleeps 4") can never be served by
+  // a hand-written intent — `rooms_view` lists every named view — so even on its
+  // own it goes through the generated answer, which filters on the value.
+  const valued = criteria.some((c) => c.value !== undefined);
+  // "Cheapest room with a view" used to reach `cheapest_refundable` — which
+  // owns the phrase "cheapest room" — and quietly drop the view. A superlative
+  // with a requirement attached is always the generated answer, which can both
+  // filter and rank.
+  const cheapest = detectCheapest(text);
+  const single = criteria.length === 1 && !valued && !cheapest && generic ? CRITERION_INTENT[criteria[0].id] : null;
+  // Generated answer whenever there is no hand-written owner to defer to:
+  // more than one requirement, a valued one, or a requirement like `prepayment`
+  // that no intent owns and which would otherwise return the whole inventory.
+  const combined = criteria.length > 0 && (cheapest || criteria.length > 1 || (!single && (valued || generic)));
+  // Nothing left to filter on, but the guest did rule something out. The full
+  // list is the honest answer — every card states its own view and rates, so
+  // they can rule it out themselves — and it beats a reviews fallback.
+  const negatedOnly = !criteria.length && blocked.length;
+
+  const response =
+    combined
+      ? combinedRoomsAnswer(hotel, lang, criteria, { cheapest })
+      : single
+        ? resolveIntent(hotel, single, lang)
+        : intent
+          ? resolveIntent(hotel, intent, lang)
+          : negatedOnly
+            ? resolveIntent(hotel, "book", lang)
+            : softRedirect(hotel, text);
   setTimeout(() => {
     state.chatTyping = false;
     if (intent) logEvent("intent_matched", { hotelId: hotel.id, query: text, intent });
     else logEvent("intent_unmatched", { hotelId: hotel.id, query: text });
     pushChatResponse(hotel, response);
     render();
-    document.getElementById("chatScroll")?.scrollTo(0, 999999);
+    revealNewestReply();
   }, naturalTypingDelay(response));
 }
 
@@ -2085,6 +2515,12 @@ document.addEventListener("keydown", (e) => {
   if (e.target.id === "chatInput" && e.key === "Enter") {
     e.preventDefault();
     handleAction("send-chat", e.target);
+  }
+  // Escape closes the photo viewer. It is a full-screen modal, so a keyboard
+  // user needs a way out that isn't the close button.
+  if (e.key === "Escape" && state.photoViewer) {
+    state.photoViewer = null;
+    render();
   }
 });
 
